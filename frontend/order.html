@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your order · OZREN</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/js/pages/order.js"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+  <div id="site-header"></div>
+
+  <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+    <a href="/orders.html" class="text-sm text-stone-500 hover:underline">← My orders</a>
+    <!-- order.js fills this in -->
+    <div id="order" class="mt-4">
+      <div class="h-64 animate-pulse rounded-2xl bg-stone-200"></div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

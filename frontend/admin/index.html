@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard · OZREN Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/js/admin/dashboard.js"></script>
+</head>
+<body class="bg-stone-100 text-stone-900 antialiased">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
+    <div id="admin-nav"></div>
+    <main id="admin-main" class="hidden p-4 sm:p-8">
+      <h1 class="text-2xl font-bold">Dashboard</h1>
+      <div id="stats" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+      <div class="mt-8 grid gap-6 xl:grid-cols-2">
+        <section class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold">Recent orders</h2>
+            <a href="/admin/orders.html" class="text-sm underline">All orders</a>
+          </div>
+          <div id="recent-orders" class="mt-4"></div>
+        </section>
+        <section class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold">Low stock <span class="font-normal text-stone-500">(3 or fewer)</span></h2>
+            <a href="/admin/products.html" class="text-sm underline">Products</a>
+          </div>
+          <div id="low-stock" class="mt-4"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

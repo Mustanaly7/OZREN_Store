@@ -1,0 +1,32 @@
+[project]
+name = "ozren-backend"
+version = "0.1.0"
+description = "OZREN shoe store - FastAPI backend"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]",
+    "sqlalchemy",
+    "psycopg[binary]",
+    "alembic",
+    "pydantic-settings",
+    "email-validator",
+    "redis",
+    "pwdlib[bcrypt]",
+    "pyjwt",
+    "python-multipart",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "fakeredis>=2.41.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+# Lets tests do `from app...` without installing the project as a package.
+pythonpath = ["."]
+testpaths = ["tests"]

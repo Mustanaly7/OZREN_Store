@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your cart · OZREN</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/js/pages/cart.js"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+  <div id="site-header"></div>
+
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <h1 class="text-3xl font-bold">Your cart</h1>
+    <div id="cart-messages" class="mt-4 space-y-2" aria-live="polite"></div>
+    <!-- cart.js fills this in -->
+    <div id="cart" class="mt-8">
+      <div class="h-40 animate-pulse rounded-2xl bg-stone-200"></div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

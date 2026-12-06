@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Categories · OZREN Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/js/admin/categories.js"></script>
+</head>
+<body class="bg-stone-100 text-stone-900 antialiased">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
+    <div id="admin-nav"></div>
+    <main id="admin-main" class="hidden p-4 sm:p-8">
+      <h1 class="text-2xl font-bold">Categories</h1>
+
+      <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_24rem]">
+        <section class="overflow-x-auto rounded-2xl bg-white ring-1 ring-stone-200">
+          <div id="categories-table"></div>
+        </section>
+
+        <form id="category-form" class="h-fit space-y-4 rounded-2xl bg-white p-6 ring-1 ring-stone-200" novalidate>
+          <h2 id="form-title" class="font-bold">New category</h2>
+          <input type="hidden" name="category_id">
+          <div>
+            <label for="cat-name" class="text-sm font-medium">Name</label>
+            <input id="cat-name" name="name" required maxlength="100" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
+          </div>
+          <div>
+            <label for="cat-slug" class="text-sm font-medium">URL slug <span class="font-normal text-stone-400">(optional)</span></label>
+            <input id="cat-slug" name="slug" maxlength="100" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm">
+          </div>
+          <div>
+            <label for="cat-description" class="text-sm font-medium">Description</label>
+            <textarea id="cat-description" name="description" rows="3" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"></textarea>
+          </div>
+          <p id="form-error" class="hidden rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert"></p>
+          <div class="flex gap-3">
+            <button type="submit" class="rounded-full bg-stone-900 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">Save</button>
+            <button id="cancel-edit" type="button" class="hidden text-sm underline">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

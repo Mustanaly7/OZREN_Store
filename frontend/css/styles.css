@@ -1,0 +1,19 @@
+/* Small extras that aren't Tailwind utility classes. */
+
+/* Hide the scrollbar on the horizontal category bar (it still scrolls). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Number inputs: hide the tiny spinner arrows; we have our own +/- buttons. */
+input[type="number"].no-spinner {
+  -moz-appearance: textfield;
+}
+input[type="number"].no-spinner::-webkit-inner-spin-button,
+input[type="number"].no-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

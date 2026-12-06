@@ -1,0 +1,100 @@
+// Small wrapper around fetch() for talking to our FastAPI backend.
+//
+// - Everything is on the same origin, so the httpOnly login cookie is sent
+//   automatically (credentials: "same-origin"). JavaScript never sees the token.
+// - Errors from FastAPI ({"detail": ...}) become a readable ApiError message.
+
+export class ApiError extends Error {
+  constructor(status, message, data) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+/** Build "/api/products?size=42&sort=price_asc", skipping empty values. */
+function buildUrl(path, query) {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "") params.set(key, value);
+  }
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+/** Turn FastAPI's error body into one human-readable string. */
+function errorMessage(data, status) {
+  const detail = data?.detail;
+  if (typeof detail === "string") return detail;
+  // 422 validation errors: a list like [{loc: ["body", "password"], msg: "..."}]
+  if (Array.isArray(detail)) {
+    return detail
+      .map((err) => {
+        const field = err.loc?.[err.loc.length - 1];
+        const msg = String(err.msg).replace(/^Value error, /, "");
+        return field && field !== "body" ? `${field}: ${msg}` : msg;
+      })
+      .join("\n");
+  }
+  return `Something went wrong (error ${status}). Please try again.`;
+}
+
+export async function api(path, { method = "GET", body, query } = {}) {
+  const response = await fetch(buildUrl(path, query), {
+    method,
+    credentials: "same-origin",
+    headers: body !== undefined ? { "Content-Type": "application/json" } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  // 204 No Content has no body; other responses should be JSON.
+  const data = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, errorMessage(data, response.status), data);
+  return data;
+}
+
+// ---- Auth helpers ----
+
+export const auth = {
+  /** The logged-in user, or null for guests. */
+  async me() {
+    try {
+      return await api("/api/auth/me");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return null;
+      throw err;
+    }
+  },
+  login: (email, password) => api("/api/auth/login", { method: "POST", body: { email, password } }),
+  signup: (data) => api("/api/auth/signup", { method: "POST", body: data }),
+  logout: () => api("/api/auth/logout", { method: "POST" }),
+};
+
+// ---- Cart helpers (each returns the whole updated cart) ----
+
+export const cart = {
+  get: () => api("/api/cart"),
+  add: (variantId, quantity = 1) => api("/api/cart/items", { method: "POST", body: { variant_id: variantId, quantity } }),
+  update: (variantId, quantity) => api(`/api/cart/items/${variantId}`, { method: "PATCH", body: { quantity } }),
+  remove: (variantId) => api(`/api/cart/items/${variantId}`, { method: "DELETE" }),
+};
+
+// ---- Order helpers ----
+
+export const orders = {
+  place: (data) => api("/api/orders", { method: "POST", body: data }),
+  list: () => api("/api/orders"),
+  get: (id) => api(`/api/orders/${encodeURIComponent(id)}`),
+  pay: (id) => api(`/api/orders/${encodeURIComponent(id)}/pay`, { method: "POST" }),
+  cancel: (id) => api(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
+};
+
+// ---- Catalog helpers ----
+
+export const catalog = {
+  categories: () => api("/api/categories"),
+  products: (query) => api("/api/products", { query }),
+  product: (slug) => api(`/api/products/${encodeURIComponent(slug)}`),
+  filters: () => api("/api/products/filters"),
+};

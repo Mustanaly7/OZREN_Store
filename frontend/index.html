@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OZREN · Shoes made to move</title>
+  <meta name="description" content="OZREN running shoes, sneakers, boots and formal shoes.">
+  <!-- Tailwind browser build (development). See CLAUDE.md for switching to the standalone CLI. -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/js/pages/home.js"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+  <div id="site-header"></div>
+
+  <main class="flex-1">
+    <!-- Hero -->
+    <section class="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
+      <div class="relative overflow-hidden rounded-3xl bg-stone-900 px-6 py-16 text-white sm:px-12 sm:py-24">
+        <div class="relative z-10 max-w-xl">
+          <p class="text-sm font-semibold uppercase tracking-[0.3em] text-orange-400">New season</p>
+          <h1 class="mt-4 text-4xl font-black leading-tight sm:text-6xl">Shoes made to move.</h1>
+          <p class="mt-4 text-lg text-stone-300">
+            Running, everyday, boots and formal. Every pair built to last, in every size from 36 to 46.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="/shop.html" class="rounded-full bg-orange-600 px-6 py-3 font-semibold hover:bg-orange-500">Shop all shoes</a>
+            <a href="/shop.html?category=running" class="rounded-full border border-white/30 px-6 py-3 font-semibold hover:bg-white/10">Running</a>
+          </div>
+        </div>
+        <!-- Decorative shoe, drawn by home.js -->
+        <div id="hero-shoe" class="pointer-events-none absolute -bottom-6 -right-10 w-[28rem] max-w-[70%] rotate-[-8deg] text-orange-600/90 sm:w-[36rem]"></div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
+      <h2 class="text-2xl font-bold">Shop by category</h2>
+      <div id="category-grid" class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4"></div>
+    </section>
+
+    <!-- New arrivals -->
+    <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
+      <div class="flex items-end justify-between">
+        <h2 class="text-2xl font-bold">New arrivals</h2>
+        <a href="/shop.html" class="text-sm font-medium hover:underline">View all →</a>
+      </div>
+      <div id="new-arrivals" class="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4"></div>
+    </section>
+
+    <!-- Promises -->
+    <section class="mx-auto mt-16 grid max-w-7xl gap-4 px-4 sm:grid-cols-3 sm:px-6">
+      <div class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
+        <p class="font-semibold">Free shipping</p>
+        <p class="mt-1 text-sm text-stone-500">Delivered in 2–4 business days.</p>
+      </div>
+      <div class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
+        <p class="font-semibold">30-day returns</p>
+        <p class="mt-1 text-sm text-stone-500">Wrong size? Send it back, no questions asked.</p>
+      </div>
+      <div class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
+        <p class="font-semibold">Built to last</p>
+        <p class="mt-1 text-sm text-stone-500">Quality materials and a 1-year warranty.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

@@ -33,10 +33,10 @@ function selectedVariant() {
 }
 
 function stockMessage(variant) {
-  if (!variant) return html`<span class="text-stone-500">Select a size to see availability.</span>`;
-  if (variant.stock === 0) return html`<span class="font-medium text-red-700">Sold out in this size.</span>`;
-  if (variant.stock <= 3) return html`<span class="font-medium text-orange-700">Only ${variant.stock} left!</span>`;
-  return html`<span class="font-medium text-emerald-700">In stock</span>`;
+  if (!variant) return html`<span class="text-chalk/60">Select a size to see availability.</span>`;
+  if (variant.stock === 0) return html`<span class="font-medium text-red-400">Sold out in this size.</span>`;
+  if (variant.stock <= 3) return html`<span class="font-medium text-volt">Only ${variant.stock} left!</span>`;
+  return html`<span class="font-medium text-emerald-400">In stock</span>`;
 }
 
 // ---------------------------------------------------------------------
@@ -51,30 +51,30 @@ function render() {
   const canAdd = variant && variant.stock > 0;
 
   container.innerHTML = html`
-    <nav class="mb-6 text-sm text-stone-500" aria-label="Breadcrumb">
+    <nav class="mb-6 text-sm text-chalk/60" aria-label="Breadcrumb">
       <a href="/shop.html" class="hover:underline">Shop</a>
       <span class="mx-1">/</span>
       <a href="/shop.html?category=${encodeURIComponent(product.category.slug)}" class="hover:underline">${product.category.name}</a>
       <span class="mx-1">/</span>
-      <span class="text-stone-900">${product.name}</span>
+      <span class="text-chalk">${product.name}</span>
     </nav>
 
     <div class="grid gap-10 md:grid-cols-2">
       <div class="aspect-square overflow-hidden rounded-3xl">${productImage(product)}</div>
 
       <div>
-        <p class="text-sm uppercase tracking-wider text-stone-500">${product.category.name}</p>
-        <h1 class="mt-1 text-3xl font-bold sm:text-4xl">${product.name}</h1>
+        <p class="text-sm uppercase tracking-wider text-chalk/60">${product.category.name}</p>
+        <h1 class="mt-2 font-display text-5xl uppercase leading-none tracking-wide sm:text-6xl">${product.name}</h1>
         <p class="mt-3 text-2xl font-semibold">${formatPrice(product.price)}</p>
-        ${product.description && html`<p class="mt-6 leading-relaxed text-stone-600">${product.description}</p>`}
+        ${product.description && html`<p class="mt-6 leading-relaxed text-chalk/70">${product.description}</p>`}
 
         <!-- Color -->
         <fieldset class="mt-8">
-          <legend class="text-sm font-semibold">Color: <span class="font-normal text-stone-600">${selectedColor}</span></legend>
+          <legend class="text-sm font-semibold">Color: <span class="font-normal text-chalk/70">${selectedColor}</span></legend>
           <div class="mt-3 flex flex-wrap gap-3">
             ${colors.map((color) => html`
               <button type="button" data-color="${color}" aria-pressed="${color === selectedColor}" title="${color}"
-                class="h-10 w-10 rounded-full border-2 ${color === selectedColor ? "border-stone-900 ring-2 ring-stone-900 ring-offset-2" : "border-stone-300 hover:border-stone-600"}"
+                class="h-10 w-10 rounded-full border-2 ${color === selectedColor ? "border-volt ring-2 ring-volt ring-offset-2 ring-offset-asphalt" : "border-chalk/20 hover:border-chalk/60"}"
                 style="background:${colorHex(color)}"><span class="sr-only">${color}</span></button>`)}
           </div>
         </fieldset>
@@ -88,10 +88,10 @@ function render() {
               const soldOut = v.stock === 0;
               return html`<button type="button" data-size="${v.size}" ${soldOut ? "disabled" : ""} aria-pressed="${active}"
                 class="rounded-lg border py-3 text-sm font-medium ${active
-                  ? "border-stone-900 bg-stone-900 text-white"
+                  ? "border-volt bg-volt text-asphalt"
                   : soldOut
-                    ? "cursor-not-allowed border-stone-200 text-stone-300 line-through"
-                    : "border-stone-300 bg-white hover:border-stone-900"}"
+                    ? "cursor-not-allowed border-chalk/10 text-chalk/30 line-through"
+                    : "border-chalk/20 bg-graphite hover:border-chalk"}"
                 title="${soldOut ? "Sold out" : `Size ${v.size}`}">${v.size}</button>`;
             })}
           </div>
@@ -100,22 +100,22 @@ function render() {
 
         <!-- Quantity + add to cart -->
         <div class="mt-8 flex flex-wrap items-center gap-4">
-          <div class="flex items-center rounded-full border border-stone-300 bg-white">
+          <div class="flex items-center rounded-full border border-chalk/20 bg-graphite">
             <button type="button" data-qty="-1" class="px-4 py-3 text-lg disabled:opacity-30" ${quantity <= 1 ? "disabled" : ""} aria-label="Decrease quantity">−</button>
             <input id="qty" type="number" min="1" max="${maxQty}" value="${quantity}" aria-label="Quantity"
               class="no-spinner w-12 bg-transparent text-center font-medium outline-none">
             <button type="button" data-qty="1" class="px-4 py-3 text-lg disabled:opacity-30" ${quantity >= maxQty ? "disabled" : ""} aria-label="Increase quantity">+</button>
           </div>
           <button id="add-to-cart" type="button" ${canAdd ? "" : "disabled"}
-            class="flex-1 rounded-full bg-orange-600 px-8 py-4 font-semibold text-white hover:bg-orange-500 disabled:cursor-not-allowed disabled:bg-stone-300">
+            class="flex-1 rounded-full bg-volt px-8 py-4 font-semibold text-asphalt hover:bg-chalk disabled:cursor-not-allowed disabled:bg-chalk/20 disabled:text-chalk/50">
             ${variant ? (canAdd ? "Add to cart" : "Sold out") : "Select a size"}
           </button>
         </div>
 
-        <ul class="mt-8 space-y-2 border-t border-stone-200 pt-6 text-sm text-stone-600">
+        <ul class="mt-8 space-y-2 border-t border-chalk/10 pt-6 text-sm text-chalk/70">
           <li>✓ Free shipping on every order</li>
           <li>✓ Free 30-day returns</li>
-          ${variant && html`<li class="text-stone-400">SKU: ${variant.sku}</li>`}
+          ${variant && html`<li class="text-chalk/40">SKU: ${variant.sku}</li>`}
         </ul>
       </div>
     </div>`;
@@ -196,9 +196,9 @@ function showNotFound() {
   document.title = "Shoe not found · OZREN";
   container.innerHTML = html`
     <div class="mx-auto max-w-md py-20 text-center">
-      <h1 class="text-2xl font-bold">We couldn't find that shoe.</h1>
-      <p class="mt-2 text-stone-500">It may have been removed or the link is wrong.</p>
-      <a href="/shop.html" class="mt-6 inline-block rounded-full bg-stone-900 px-6 py-3 font-semibold text-white">Back to the shop</a>
+      <h1 class="font-display text-4xl uppercase tracking-wide">We couldn't find that shoe.</h1>
+      <p class="mt-2 text-chalk/60">It may have been removed or the link is wrong.</p>
+      <a href="/shop.html" class="mt-6 inline-block rounded-full bg-chalk px-6 py-3 font-semibold text-asphalt">Back to the shop</a>
     </div>`;
 }
 

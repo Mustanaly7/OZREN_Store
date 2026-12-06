@@ -54,7 +54,7 @@ window.addEventListener("popstate", () => {
 
 function filterSection(title, content) {
   return html`<div>
-    <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-stone-500">${title}</h2>
+    <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-chalk/60">${title}</h2>
     ${content}
   </div>`;
 }
@@ -64,7 +64,7 @@ function renderFilters() {
     ${[{ slug: "", name: "All shoes" }, ...categories].map((c) => {
       const active = (state.category ?? "") === c.slug;
       return html`<li><button type="button" data-category="${c.slug}"
-        class="w-full rounded-lg px-3 py-2 text-left text-sm ${active ? "bg-stone-900 text-white" : "hover:bg-stone-200"}">${c.name}</button></li>`;
+        class="w-full rounded-lg px-3 py-2 text-left text-sm ${active ? "bg-chalk text-asphalt" : "hover:bg-chalk/10"}">${c.name}</button></li>`;
     })}
   </ul>`;
 
@@ -72,7 +72,7 @@ function renderFilters() {
     ${filterOptions.sizes.map((size) => {
       const active = state.size === size;
       return html`<button type="button" data-size="${size}" aria-pressed="${active}"
-        class="rounded-lg border py-2 text-sm ${active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white hover:border-stone-900"}">${size}</button>`;
+        class="rounded-lg border py-2 text-sm ${active ? "border-volt bg-volt text-asphalt" : "border-chalk/20 bg-graphite hover:border-chalk"}">${size}</button>`;
     })}
   </div>`;
 
@@ -80,8 +80,8 @@ function renderFilters() {
     ${filterOptions.colors.map((color) => {
       const active = (state.color ?? "").toLowerCase() === color.toLowerCase();
       return html`<button type="button" data-color="${color}" aria-pressed="${active}" title="${color}"
-        class="flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm ${active ? "border-stone-900 ring-1 ring-stone-900" : "border-stone-300 bg-white hover:border-stone-900"}">
-        <span class="h-6 w-6 rounded-full border border-stone-300" style="background:${colorHex(color)}"></span>${color}
+        class="flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm ${active ? "border-volt ring-1 ring-volt" : "border-chalk/20 bg-graphite hover:border-chalk"}">
+        <span class="h-6 w-6 rounded-full border border-chalk/20" style="background:${colorHex(color)}"></span>${color}
       </button>`;
     })}
   </div>`;
@@ -89,12 +89,12 @@ function renderFilters() {
   const priceForm = html`<form id="price-form" class="flex items-center gap-2">
     <input name="min_price" type="number" min="0" step="1" inputmode="numeric" aria-label="Minimum price"
       placeholder="${filterOptions.min_price ? `$${Math.floor(Number(filterOptions.min_price))}` : "Min"}"
-      value="${state.min_price ?? ""}" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
-    <span class="text-stone-400">–</span>
+      value="${state.min_price ?? ""}" class="w-full rounded-lg border border-chalk/20 bg-graphite px-3 py-2 text-sm">
+    <span class="text-chalk/40">–</span>
     <input name="max_price" type="number" min="0" step="1" inputmode="numeric" aria-label="Maximum price"
       placeholder="${filterOptions.max_price ? `$${Math.ceil(Number(filterOptions.max_price))}` : "Max"}"
-      value="${state.max_price ?? ""}" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
-    <button class="rounded-lg bg-stone-900 px-3 py-2 text-sm font-medium text-white">Go</button>
+      value="${state.max_price ?? ""}" class="w-full rounded-lg border border-chalk/20 bg-graphite px-3 py-2 text-sm">
+    <button class="rounded-lg bg-chalk px-3 py-2 text-sm font-medium text-asphalt">Go</button>
   </form>`;
 
   document.getElementById("filters").innerHTML = html`
@@ -153,7 +153,7 @@ function renderActiveFilters() {
   container.innerHTML = html`
     ${chips.map((chip) => html`
       <button type="button" data-remove="${chip.key}"
-        class="flex items-center gap-2 rounded-full bg-stone-200 px-3 py-1 text-sm hover:bg-stone-300">
+        class="flex items-center gap-2 rounded-full bg-chalk/10 px-3 py-1 text-sm hover:bg-chalk/20">
         ${chip.label}<span aria-hidden="true">×</span><span class="sr-only">Remove filter</span>
       </button>`)}
     ${chips.length > 1 && html`<button type="button" data-remove="all" class="text-sm underline">Clear all</button>`}`;
@@ -179,10 +179,10 @@ function renderPagination(page) {
   }
   const button = (label, targetPage, disabled) => html`
     <button type="button" data-page="${targetPage}" ${disabled ? "disabled" : ""}
-      class="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-transparent">${label}</button>`;
+      class="rounded-full border border-chalk/20 px-4 py-2 text-sm font-medium hover:bg-chalk/10 disabled:opacity-40 disabled:hover:bg-transparent">${label}</button>`;
   nav.innerHTML = html`
     ${button("← Previous", page.page - 1, page.page <= 1)}
-    <span class="text-sm text-stone-500">Page ${page.page} of ${page.pages}</span>
+    <span class="text-sm text-chalk/60">Page ${page.page} of ${page.pages}</span>
     ${button("Next →", page.page + 1, page.page >= page.pages)}`;
 }
 
@@ -205,9 +205,9 @@ async function loadProducts() {
 
     count.textContent = `${page.total} ${page.total === 1 ? "shoe" : "shoes"}`;
     if (page.items.length === 0) {
-      grid.innerHTML = html`<div class="col-span-full rounded-2xl bg-white p-10 text-center ring-1 ring-stone-200">
+      grid.innerHTML = html`<div class="col-span-full rounded-2xl bg-graphite p-10 text-center ring-1 ring-chalk/10">
         <p class="font-semibold">No shoes match these filters.</p>
-        <p class="mt-1 text-sm text-stone-500">Try removing a filter or searching for something else.</p>
+        <p class="mt-1 text-sm text-chalk/60">Try removing a filter or searching for something else.</p>
       </div>`;
     } else {
       grid.innerHTML = html`${page.items.map(productCard)}`;

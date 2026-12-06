@@ -17,3 +17,51 @@ input[type="number"].no-spinner::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* ---------------------------------------------------------------------
+   OZREN look: focus rings, outlined "ghost" text, the hero photo, and
+   the one page-load animation on the home page.
+   --------------------------------------------------------------------- */
+
+/* A clear yellow ring for keyboard users on every link and button. */
+:focus-visible {
+  outline: 2px solid #f4e225;
+  outline-offset: 3px;
+}
+
+/* Big letters drawn as an outline only (the faint "OZREN" behind the hero). */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(241 238 230 / 0.07);
+}
+
+/* Page load: the headline rises in while the photo eases into view. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(40%); }
+  to { opacity: 1; transform: none; }
+}
+.hero-line {
+  display: block;
+  animation: rise-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-line + .hero-line {
+  animation-delay: 0.12s;
+}
+/* The hero photo: a little darker and punchier so white text reads on it,
+   and it eases in with the headline. */
+@keyframes photo-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+.hero-photo {
+  filter: brightness(0.82) contrast(1.08);
+  animation: photo-in 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* People who ask their system for less motion get a still page. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-line,
+  .hero-photo {
+    animation: none;
+  }
+}

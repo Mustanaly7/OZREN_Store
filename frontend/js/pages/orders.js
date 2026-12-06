@@ -17,25 +17,25 @@ async function start() {
     const list = await orders.list();
     if (list.length === 0) {
       container.innerHTML = html`
-        <div class="rounded-3xl bg-white p-12 text-center ring-1 ring-stone-200">
+        <div class="rounded-3xl bg-graphite p-12 text-center ring-1 ring-chalk/10">
           <p class="text-lg font-semibold">No orders yet.</p>
-          <a href="/shop.html" class="mt-6 inline-block rounded-full bg-stone-900 px-6 py-3 font-semibold text-white">Start shopping</a>
+          <a href="/shop.html" class="mt-6 inline-block rounded-full bg-chalk px-6 py-3 font-semibold text-asphalt">Start shopping</a>
         </div>`;
       return;
     }
     container.innerHTML = html`
-      <ul class="divide-y divide-stone-200 overflow-hidden rounded-3xl bg-white ring-1 ring-stone-200">
+      <ul class="divide-y divide-chalk/10 overflow-hidden rounded-3xl bg-graphite ring-1 ring-chalk/10">
         ${list.map((o) => html`
           <li>
-            <a href="/order.html?id=${o.id}" class="flex flex-wrap items-center justify-between gap-4 p-5 hover:bg-stone-50">
+            <a href="/order.html?id=${o.id}" class="flex flex-wrap items-center justify-between gap-4 p-5 hover:bg-chalk/5">
               <div>
                 <p class="font-semibold">Order #${o.id}</p>
-                <p class="text-sm text-stone-500">${formatDate(o.created_at)} · ${o.item_count} ${o.item_count === 1 ? "pair" : "pairs"}</p>
+                <p class="text-sm text-chalk/60">${formatDate(o.created_at)} · ${o.item_count} ${o.item_count === 1 ? "pair" : "pairs"}</p>
               </div>
               <div class="flex items-center gap-4">
                 ${statusBadge(o.status)}
                 <span class="font-semibold">${formatPrice(o.total_amount)}</span>
-                <span aria-hidden="true" class="text-stone-400">→</span>
+                <span aria-hidden="true" class="text-chalk/40">→</span>
               </div>
             </a>
           </li>`)}

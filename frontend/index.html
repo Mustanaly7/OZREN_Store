@@ -7,63 +7,103 @@
   <meta name="description" content="OZREN running shoes, sneakers, boots and formal shoes.">
   <!-- Tailwind browser build (development). See CLAUDE.md for switching to the standalone CLI. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Fonts + OZREN theme colors (same block on every page; Tailwind's browser build reads it) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500&family=Poppins:wght@400;500;600&display=swap">
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+      --font-display: "Anton", "Impact", sans-serif;
+      --font-condensed: "Oswald", "Arial Narrow", sans-serif;
+      --color-asphalt: #1b1a18;
+      --color-graphite: #2a2824;
+      --color-chalk: #f1eee6;
+      --color-volt: #f4e225;
+      --color-suede: #8a5a3b;
+      --color-gum: #c48a52;
+    }
+  </style>
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script type="module" src="/js/pages/home.js"></script>
 </head>
-<body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+<body class="flex min-h-screen flex-col bg-asphalt text-chalk antialiased" data-header="overlay">
   <div id="site-header"></div>
 
   <main class="flex-1">
-    <!-- Hero -->
-    <section class="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
-      <div class="relative overflow-hidden rounded-3xl bg-stone-900 px-6 py-16 text-white sm:px-12 sm:py-24">
-        <div class="relative z-10 max-w-xl">
-          <p class="text-sm font-semibold uppercase tracking-[0.3em] text-orange-400">New season</p>
-          <h1 class="mt-4 text-4xl font-black leading-tight sm:text-6xl">Shoes made to move.</h1>
-          <p class="mt-4 text-lg text-stone-300">
-            Running, everyday, boots and formal. Every pair built to last, in every size from 36 to 46.
-          </p>
-          <div class="mt-8 flex flex-wrap gap-3">
-            <a href="/shop.html" class="rounded-full bg-orange-600 px-6 py-3 font-semibold hover:bg-orange-500">Shop all shoes</a>
-            <a href="/shop.html?category=running" class="rounded-full border border-white/30 px-6 py-3 font-semibold hover:bg-white/10">Running</a>
+    <!-- Hero: full-width studio photo, with the header sitting on top of it.
+         home.js fills the pills, swatches and style count from the real catalog. -->
+    <section class="relative isolate flex min-h-[max(40rem,100svh)] flex-col overflow-hidden bg-[#2b2d32]">
+      <!-- The photo fills the right side and fades into the dark backdrop on the left. -->
+      <img src="/images/hero.jpg" alt="A model wearing white OZREN sneakers, seated against a grey studio backdrop"
+        class="hero-photo absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[28%_55%] lg:w-[68%] lg:object-[70%_60%] lg:[mask-image:linear-gradient(90deg,transparent_0%,black_30%)]">
+      <!-- Shading so the text stays readable: top/bottom on phones, left side on large screens. -->
+      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(27_26_24/0.8)_0%,rgb(27_26_24/0.35)_45%,rgb(27_26_24/0.35)_60%,rgb(27_26_24/0.9)_100%)] lg:hidden"></div>
+      <div aria-hidden="true" class="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#2b2d32_0%,#2b2d32_30%,rgb(43_45_50/0.55)_48%,transparent_70%),linear-gradient(0deg,rgb(27_26_24/0.85)_0%,transparent_30%),linear-gradient(180deg,rgb(27_26_24/0.7)_0%,transparent_22%)] lg:block"></div>
+      <p aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-[5.5rem] -z-10 select-none text-center font-display text-[23vw] leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(241_238_230/0.14)]">OZREN</p>
+
+      <div class="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 pb-8 pt-36 sm:px-8 lg:pt-40">
+        <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+          <h1 class="uppercase">
+            <span class="hero-line font-display text-[clamp(3.6rem,9.5vw,8.75rem)] leading-[0.9] tracking-[0.01em]">Effortless</span>
+            <span class="hero-line font-condensed text-[clamp(2.4rem,6vw,5.5rem)] font-normal leading-none tracking-[0.02em] text-volt">Every step</span>
+          </h1>
+          <div class="max-w-[17rem] lg:pt-3">
+            <p class="text-sm leading-relaxed text-chalk/80">Made for every day, every outfit, and every size from 36 to 46.</p>
+            <div id="hero-categories" class="mt-4 flex flex-wrap gap-2"></div>
           </div>
         </div>
-        <!-- Decorative shoe, drawn by home.js -->
-        <div id="hero-shoe" class="pointer-events-none absolute -bottom-6 -right-10 w-[28rem] max-w-[70%] rotate-[-8deg] text-orange-600/90 sm:w-[36rem]"></div>
+
+        <div class="mt-auto flex flex-col gap-10 pt-16 lg:my-auto lg:-translate-y-20 lg:flex-row lg:items-center lg:justify-between lg:pt-0">
+          <p class="max-w-[14rem] text-lg leading-snug text-chalk/90">Comfort first.<br>Style that lasts.</p>
+          <a href="/shop.html?sort=newest" class="group [text-shadow:0_2px_12px_rgb(0_0_0/0.5)] lg:text-right">
+            <span class="block font-condensed text-4xl font-medium uppercase group-hover:text-volt">New season</span>
+            <span id="hero-count" class="text-sm text-chalk/60">Every style in the shop</span>
+          </a>
+        </div>
+
+        <div class="mt-10 flex items-end justify-between gap-6 lg:mt-0">
+          <div class="flex items-center gap-3">
+            <div id="hero-swatches" class="flex -space-x-2.5"></div>
+            <p id="hero-colors" class="text-sm leading-tight text-chalk/70"></p>
+          </div>
+          <a href="#new-arrivals" class="flex shrink-0 flex-col items-center gap-2 text-xs text-chalk/70 hover:text-chalk">
+            <span class="grid h-11 w-11 place-items-center rounded-full border border-chalk/40 bg-asphalt/50 backdrop-blur">
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14M4 11l6 6 6-6"/></svg>
+            </span>
+            Scroll to explore
+          </a>
+        </div>
       </div>
     </section>
 
-    <!-- Categories -->
-    <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
-      <h2 class="text-2xl font-bold">Shop by category</h2>
-      <div id="category-grid" class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4"></div>
+    <!-- What every order includes: one yellow band, plain facts. -->
+    <section class="mx-auto mt-6 max-w-[90rem] px-3 sm:px-6">
+      <ul class="grid gap-px overflow-hidden rounded-[2rem] bg-asphalt/10 text-asphalt sm:grid-cols-3">
+        <li class="bg-volt px-8 py-6"><p class="font-display text-2xl uppercase">Free shipping</p><p class="mt-1 text-sm text-asphalt/70">On every order, delivered in 2 to 4 business days.</p></li>
+        <li class="bg-volt px-8 py-6"><p class="font-display text-2xl uppercase">30-day returns</p><p class="mt-1 text-sm text-asphalt/70">Wrong size? Send it back for free.</p></li>
+        <li class="bg-volt px-8 py-6"><p class="font-display text-2xl uppercase">Sizes 36 to 46</p><p class="mt-1 text-sm text-asphalt/70">Every style, cut in true EU sizing.</p></li>
+      </ul>
+    </section>
+
+    <!-- Categories: one large panel, three smaller ones. -->
+    <section class="mx-auto mt-24 max-w-[90rem] px-4 sm:px-6" aria-labelledby="categories-title">
+      <h2 id="categories-title" class="font-display text-5xl uppercase sm:text-6xl">Find your fit</h2>
+      <div id="category-grid" class="mt-8 grid gap-4 md:grid-cols-4 md:grid-rows-2"></div>
     </section>
 
     <!-- New arrivals -->
-    <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
-      <div class="flex items-end justify-between">
-        <h2 class="text-2xl font-bold">New arrivals</h2>
-        <a href="/shop.html" class="text-sm font-medium hover:underline">View all →</a>
+    <section id="new-arrivals" class="mx-auto mt-24 max-w-[90rem] scroll-mt-28 px-4 sm:px-6" aria-labelledby="arrivals-title">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h2 id="arrivals-title" class="font-display text-5xl uppercase sm:text-6xl">New arrivals</h2>
+        <a href="/shop.html" class="rounded-full border border-chalk/30 px-5 py-2.5 text-sm font-medium hover:border-chalk">Shop all shoes</a>
       </div>
-      <div id="new-arrivals" class="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4"></div>
+      <div id="new-arrivals-grid" class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4"></div>
     </section>
-
-    <!-- Promises -->
-    <section class="mx-auto mt-16 grid max-w-7xl gap-4 px-4 sm:grid-cols-3 sm:px-6">
-      <div class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
-        <p class="font-semibold">Free shipping</p>
-        <p class="mt-1 text-sm text-stone-500">Delivered in 2–4 business days.</p>
-      </div>
-      <div class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
-        <p class="font-semibold">30-day returns</p>
-        <p class="mt-1 text-sm text-stone-500">Wrong size? Send it back, no questions asked.</p>
-      </div>
-      <div class="rounded-2xl bg-white p-6 ring-1 ring-stone-200">
-        <p class="font-semibold">Built to last</p>
-        <p class="mt-1 text-sm text-stone-500">Quality materials and a 1-year warranty.</p>
-      </div>
-    </section>
+    <p class="mx-auto mt-16 max-w-[90rem] px-4 text-xs text-chalk/40 sm:px-6">
+      Hero photo by <a href="https://www.pexels.com/@jose-martin-segura-benites-1422456152/" class="underline hover:text-chalk" rel="noopener">José Martin Segura Benites</a> on Pexels.
+    </p>
   </main>
 
   <div id="site-footer"></div>

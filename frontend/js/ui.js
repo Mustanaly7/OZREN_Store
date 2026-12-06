@@ -61,7 +61,8 @@ export function formatPrice(value) {
 
 /** Only allow relative "/media/..." paths or https:// links as image sources. */
 function isSafeImageUrl(url) {
-  return typeof url === "string" && (/^\/(?!\/)/.test(url) || url.startsWith("https://"));
+  // "/\evil.com" is treated by browsers like "//evil.com" (another site), so block both.
+  return typeof url === "string" && (/^\/(?![/\\])/.test(url) || url.startsWith("https://"));
 }
 
 /**
@@ -79,20 +80,31 @@ export function safeNextUrl(next, fallback = "/") {
 // Product visuals
 // ---------------------------------------------------------------------
 
-export const SHOE_SVG = `<svg viewBox="0 0 64 32" fill="currentColor" aria-hidden="true" class="w-full">
-  <path d="M3 22.5c0-3.2 1.2-6.3 3.3-8.6l3.9-.8 5.6-5.9c1.2-1.2 3.1-1.3 4.3-.1l2.9 2.8c2.1 2 4.9 3.1 7.8 3.1h5.8c6.4 0 12.5 2 16.6 5.2 2.8 2.2 4.8 4.4 4.8 6.6v2.2H3v-4.5z"/>
-  <rect x="3" y="27" width="58" height="3.2" rx="1.6" opacity=".55"/>
-  <path d="M20 11.5l3 3M23.5 9.5l3 3M27 13l2.4 2.4" stroke="white" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/>
+// An OZREN sneaker (side view, toe on the right). Its colors come from CSS
+// variables, so one drawing serves every tile and the big hero shoe:
+//   --upper (default: currentColor), --sole, --midsole, --accent
+export const SHOE_SVG = `<svg viewBox="0 0 240 116" aria-hidden="true" class="w-full overflow-visible">
+  <path style="fill:var(--sole,currentColor)" d="M12 92H214c10 0 16 4 16 9v2c0 4-3 6-8 6H20c-5 0-8-3-8-8z"/>
+  <path d="M34 103v6M50 103v6M66 103v6M82 103v6M98 103v6M114 103v6M130 103v6M146 103v6M162 103v6M178 103v6M194 103v6M210 103v6" stroke="#000" stroke-opacity=".22" stroke-width="2"/>
+  <path style="fill:var(--midsole,#fff)" d="M14 80H206c12 0 22 6 22 14H14z"/>
+  <path style="fill:var(--upper,currentColor)" d="M18 82C14 62 16 42 27 29c8 5 21 13 35 17 8-4 15-12 23-18 6-3 11-1 13 4 14 12 32 22 54 26 26 4 54 6 70 18 5 4 7 7 5 8z"/>
+  <path fill="#000" fill-opacity=".2" d="M18 82C14 62 16 42 27 29c6 4 13 8 20 11-3 14-2 30 5 42z"/>
+  <path fill="#000" fill-opacity=".2" d="M176 62.5c24 1.5 38 6.5 46 13.5 5 4 7 7 5 8h-49c-3-8-4-16-2-21.5z"/>
+  <path fill="#000" fill-opacity=".35" d="M27 29c8 5 21 13 35 17 8-4 15-12 23-18-5 8-13 18-23 22-14-3-26-10-35-21z"/>
+  <path style="fill:var(--accent,#fff)" fill-opacity=".92" d="M56 77c36-13 82-15 128-7l-2 7c-46-7-86-5-122 6z"/>
+  <path style="fill:var(--accent,#fff)" d="M22 36c1-8 6-13 11-12l-3 11z"/>
+  <path d="M103 43l8-6M116 50l8-6M129 56l8-5M142 60l8-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18 86H224" stroke="#000" stroke-opacity=".22" stroke-dasharray="3 3"/>
 </svg>`;
 
-// Products without a photo get a colored tile with a shoe icon.
+// Products without a photo get a tile in one of these OZREN tones.
 const TINTS = [
-  "bg-orange-100 text-orange-900/80",
-  "bg-stone-200 text-stone-800/80",
-  "bg-sky-100 text-sky-900/80",
-  "bg-emerald-100 text-emerald-900/80",
-  "bg-amber-100 text-amber-900/80",
-  "bg-rose-100 text-rose-900/80",
+  "bg-[#e7ddcc] text-suede",
+  "bg-[#d6dacb] text-[#3f4a36]",
+  "bg-volt text-asphalt",
+  "bg-[#cfd5da] text-[#2e3c48]",
+  "bg-[#e6cdb6] text-[#6b4426]",
+  "bg-graphite text-chalk",
 ];
 
 export function productImage(product, extraClasses = "") {
@@ -103,7 +115,7 @@ export function productImage(product, extraClasses = "") {
   const tint = TINTS[product.id % TINTS.length];
   return html`<div role="img" aria-label="${product.name}"
       class="flex h-full w-full items-center justify-center ${tint} ${extraClasses}">
-      <span class="w-3/5">${raw(SHOE_SVG)}</span>
+      <span class="w-[72%] -rotate-6">${raw(SHOE_SVG)}</span>
     </div>`;
 }
 
@@ -114,30 +126,25 @@ export function productUrl(product) {
 export function productCard(product) {
   const colorText = `${product.colors.length} color${product.colors.length === 1 ? "" : "s"}`;
   return html`
-    <a href="${productUrl(product)}" class="group block">
-      <div class="relative aspect-square overflow-hidden rounded-2xl">
-        ${productImage(product, "transition duration-300 group-hover:scale-105")}
+    <a href="${productUrl(product)}" class="group block rounded-[1.75rem]">
+      <div class="relative aspect-[4/5] overflow-hidden rounded-[1.75rem]">
+        ${productImage(product)}
         ${!product.in_stock &&
-        html`<span class="absolute left-3 top-3 rounded-full bg-stone-900 px-3 py-1 text-xs font-medium text-white">Sold out</span>`}
+        html`<span class="absolute left-4 top-4 rounded-full bg-asphalt px-3 py-1 text-xs font-medium text-chalk">Sold out</span>`}
+        <span class="absolute bottom-4 right-4 rounded-full bg-chalk px-3 py-1 text-sm font-semibold text-asphalt shadow-sm">${formatPrice(product.price)}</span>
       </div>
-      <div class="mt-3 flex items-start justify-between gap-3">
-        <div>
-          <p class="text-xs uppercase tracking-wider text-stone-500">${product.category.name}</p>
-          <h3 class="font-medium group-hover:underline">${product.name}</h3>
-        </div>
-        <p class="font-semibold whitespace-nowrap">${formatPrice(product.price)}</p>
-      </div>
-      <p class="mt-1 text-sm text-stone-500">${colorText}</p>
+      <h3 class="mt-4 font-display text-xl uppercase tracking-wide group-hover:underline">${product.name}</h3>
+      <p class="mt-0.5 text-sm opacity-60">${product.category.name}, ${colorText}</p>
     </a>`;
 }
 
-/** Grey placeholder boxes shown while products load. */
+/** Placeholder boxes shown while products load (work on light and dark pages). */
 export function productCardSkeleton(count = 4) {
   return html`${Array.from({ length: count }, () => html`
     <div class="animate-pulse">
-      <div class="aspect-square rounded-2xl bg-stone-200"></div>
-      <div class="mt-3 h-4 w-2/3 rounded bg-stone-200"></div>
-      <div class="mt-2 h-4 w-1/3 rounded bg-stone-200"></div>
+      <div class="aspect-[4/5] rounded-[1.75rem] bg-current opacity-10"></div>
+      <div class="mt-4 h-5 w-2/3 rounded bg-current opacity-10"></div>
+      <div class="mt-2 h-4 w-1/3 rounded bg-current opacity-10"></div>
     </div>`)}`;
 }
 
@@ -165,10 +172,10 @@ export function colorHex(name) {
 // ---------------------------------------------------------------------
 
 const STATUS_STYLES = {
-  pending: "bg-amber-100 text-amber-900",
-  paid: "bg-emerald-100 text-emerald-900",
-  shipped: "bg-sky-100 text-sky-900",
-  cancelled: "bg-stone-200 text-stone-600",
+  pending: "bg-volt text-asphalt",
+  paid: "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/30",
+  shipped: "bg-chalk text-asphalt",
+  cancelled: "bg-chalk/10 text-chalk/60",
 };
 
 const STATUS_LABELS = {
@@ -194,10 +201,10 @@ export function formatDate(isoString) {
 
 /** A small message that pops up at the bottom of the screen for a few seconds. */
 export function showToast(message, type = "info") {
-  const colors = { info: "bg-stone-900", success: "bg-emerald-700", error: "bg-red-700" };
+  const colors = { info: "bg-chalk text-asphalt", success: "bg-volt text-asphalt", error: "bg-red-600 text-white" };
   const toast = document.createElement("div");
   toast.setAttribute("role", "status");
-  toast.className = `fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm text-white shadow-lg ${colors[type] ?? colors.info}`;
+  toast.className = `fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm font-medium shadow-lg ${colors[type] ?? colors.info}`;
   toast.textContent = message;
   document.body.append(toast);
   setTimeout(() => toast.remove(), 3500);
@@ -205,5 +212,5 @@ export function showToast(message, type = "info") {
 
 /** A friendly error box (used when the API can't be reached). */
 export function errorBox(message) {
-  return html`<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">${message}</div>`;
+  return html`<div class="rounded-2xl border border-red-500/30 bg-red-500/15 p-4 text-sm text-red-300">${message}</div>`;
 }

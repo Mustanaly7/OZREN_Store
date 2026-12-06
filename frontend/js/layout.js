@@ -7,8 +7,12 @@
 import { auth, cart, catalog } from "./api.js";
 import { html, showToast } from "./ui.js";
 
-const SEARCH_ICON = html`<svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg>`;
-const BAG_ICON = html`<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke-linecap="round"/></svg>`;
+const SEARCH_ICON = html`<svg class="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg>`;
+const BAG_ICON = html`<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke-linecap="round"/></svg>`;
+const USER_ICON = html`<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>`;
+
+// Round outlined icon buttons on the right of the header.
+const ICON_BUTTON = "relative grid h-11 w-11 place-items-center rounded-full border border-chalk/30 bg-asphalt/20 text-chalk backdrop-blur hover:border-chalk/70";
 
 /** Update the little number on the cart icon. Pages call this after changing the cart. */
 export function updateCartBadge(count) {
@@ -21,37 +25,38 @@ export function updateCartBadge(count) {
 
 function cartLink() {
   return html`
-    <a id="cart-link" href="/cart.html" class="relative rounded-full p-2 hover:bg-stone-100" aria-label="Cart">
+    <a id="cart-link" href="/cart.html" class="${ICON_BUTTON}" aria-label="Cart">
       ${BAG_ICON}
-      <span id="cart-count" class="absolute -right-0.5 -top-0.5 hidden min-w-5 rounded-full bg-orange-600 px-1 text-center text-xs font-bold leading-5 text-white">0</span>
+      <span id="cart-count" class="absolute -right-1 -top-1 hidden min-w-5 rounded-full bg-volt px-1 text-center text-xs font-semibold leading-5 text-asphalt">0</span>
     </a>`;
 }
 
-function accountLinks(user) {
-  if (user) {
-    const firstName = user.full_name.split(" ")[0];
+function accountMenu(user) {
+  if (!user) {
+    const next = encodeURIComponent(location.pathname + location.search);
     return html`
-      <span class="hidden text-sm text-stone-600 lg:inline">Hi, ${firstName}</span>
-      ${user.role === "admin" && html`<a href="/admin/" class="text-sm font-medium text-orange-700 hover:underline">Admin</a>`}
-      <a href="/orders.html" class="text-sm font-medium hover:underline">My orders</a>
-      <button id="logout-btn" class="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100">
-        Log out
-      </button>`;
+      <a href="/login.html?next=${next}" class="hidden text-sm font-medium text-chalk/80 hover:text-chalk sm:block">Log in</a>
+      <a href="/login.html?next=${next}" class="${ICON_BUTTON}" aria-label="Log in or create an account">${USER_ICON}</a>`;
   }
-  const here = location.pathname + location.search;
-  const next = encodeURIComponent(here);
+  // <details> gives us an open/close menu without any extra JavaScript.
+  const initial = user.full_name.trim().charAt(0).toUpperCase() || "?";
   return html`
-    <a href="/login.html?next=${next}" class="text-sm font-medium hover:underline">Log in</a>
-    <a href="/signup.html?next=${next}" class="rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700">
-      Sign up
-    </a>`;
+    <details class="relative" id="account-menu">
+      <summary class="${ICON_BUTTON} cursor-pointer list-none font-semibold [&::-webkit-details-marker]:hidden" aria-label="Your account">${initial}</summary>
+      <div class="absolute right-0 mt-3 w-56 rounded-2xl bg-chalk p-2 text-sm text-asphalt shadow-xl">
+        <p class="truncate px-3 py-2 text-asphalt/60">${user.email}</p>
+        <a href="/orders.html" class="block rounded-xl px-3 py-2 font-medium hover:bg-asphalt/5">My orders</a>
+        ${user.role === "admin" && html`<a href="/admin/" class="block rounded-xl px-3 py-2 font-medium hover:bg-asphalt/5">Admin dashboard</a>`}
+        <button id="logout-btn" type="button" class="block w-full rounded-xl px-3 py-2 text-left font-medium hover:bg-asphalt/5">Log out</button>
+      </div>
+    </details>`;
 }
 
-const NAV_ACTIVE = "border-orange-600 text-stone-900";
-const NAV_INACTIVE = "border-transparent text-stone-600 hover:text-stone-900";
+const NAV_ACTIVE = "bg-chalk text-asphalt";
+const NAV_INACTIVE = "text-chalk/70 hover:text-chalk";
 
 /**
- * Underline the matching category in the header ("" = "All shoes").
+ * Highlight the matching category pill in the header ("" = "Shop", i.e. all shoes).
  * The shop page calls this when filters change without reloading the page.
  */
 export function highlightCategory(slug) {
@@ -66,37 +71,66 @@ export function highlightCategory(slug) {
 
 function renderHeader(user, categories) {
   const params = new URLSearchParams(location.search);
+  const onHome = location.pathname === "/" || location.pathname === "/index.html";
   const onShop = location.pathname === "/shop.html";
-  const activeCategory = onShop ? params.get("category") : null;
+  const query = onShop ? params.get("q") ?? "" : "";
+  // The home page sets <body data-header="overlay">: the header then floats,
+  // see-through, on top of the hero photo instead of being a solid bar.
+  const overlay = document.body.dataset.header === "overlay";
+  const headerClasses = overlay
+    ? "absolute inset-x-0 top-0 z-40 text-chalk"
+    : "sticky top-0 z-40 bg-asphalt/95 text-chalk backdrop-blur";
 
-  const navLink = (href, label, slug) => html`
-    <a href="${href}" data-nav-category="${slug}"
-      class="whitespace-nowrap border-b-2 py-3 text-sm font-medium ${NAV_INACTIVE}">${label}</a>`;
+  const pill = (href, label, slug, active = false) => html`
+    <a href="${href}" ${slug !== undefined ? html`data-nav-category="${slug}"` : ""} ${active ? "aria-current=page" : ""}
+      class="whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${active ? NAV_ACTIVE : NAV_INACTIVE}">${label}</a>`;
+  const pills = html`
+    ${pill("/", "Home", undefined, onHome)}
+    ${pill("/shop.html", "Shop", "")}
+    <a href="/shop.html?sort=newest" class="relative whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${NAV_INACTIVE}">
+      New in<span class="absolute -top-1.5 right-0 rounded-full bg-volt px-1.5 text-[0.6rem] font-semibold leading-4 text-asphalt">New</span>
+    </a>
+    ${categories.map((c) => pill(`/shop.html?category=${encodeURIComponent(c.slug)}`, c.name, c.slug))}`;
 
   document.getElementById("site-header").innerHTML = html`
-    <header class="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
-      <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
-        <a href="/" class="text-2xl font-black tracking-[0.2em]">OZREN</a>
+    <header class="${headerClasses}">
+      <div class="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-4 sm:px-6">
+        <a href="/" class="font-display text-[1.7rem] leading-none tracking-[0.06em]">OZREN</a>
 
-        <form action="/shop.html" class="ml-auto hidden max-w-sm flex-1 md:block" role="search">
-          <label class="relative block">
-            <span class="sr-only">Search shoes</span>
-            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">${SEARCH_ICON}</span>
-            <input name="q" type="search" placeholder="Search shoes…" value="${onShop ? params.get("q") ?? "" : ""}"
-              class="w-full rounded-full border border-stone-300 bg-stone-50 py-2 pl-9 pr-4 text-sm outline-none focus:border-stone-900 focus:bg-white">
-          </label>
-        </form>
+        <nav class="mx-auto hidden items-center gap-1 rounded-full border border-chalk/20 bg-asphalt/30 p-1 backdrop-blur lg:flex" aria-label="Main">${pills}</nav>
 
-        <div class="ml-auto flex items-center gap-3 md:ml-0">${accountLinks(user)}${cartLink()}</div>
+        <div class="ml-auto flex items-center gap-2 lg:ml-0">
+          <button id="search-toggle" type="button" class="${ICON_BUTTON}" aria-label="Search shoes" aria-expanded="${query ? "true" : "false"}" aria-controls="search-row">${SEARCH_ICON}</button>
+          ${cartLink()}
+          ${accountMenu(user)}
+        </div>
       </div>
 
-      <nav class="mx-auto flex max-w-7xl gap-6 overflow-x-auto px-4 sm:px-6 no-scrollbar" aria-label="Categories">
-        ${navLink("/shop.html", "All shoes", "")}
-        ${categories.map((c) => navLink(`/shop.html?category=${encodeURIComponent(c.slug)}`, c.name, c.slug))}
-      </nav>
+      <form id="search-row" action="/shop.html" role="search" class="${query ? "" : "hidden"} mx-auto max-w-[90rem] px-4 pb-4 sm:px-6">
+        <label class="block">
+          <span class="sr-only">Search shoes</span>
+          <input name="q" type="search" placeholder="Search shoes, e.g. trail or leather" value="${query}"
+            class="w-full rounded-full border border-chalk/20 bg-graphite px-5 py-3 text-sm text-chalk placeholder:text-chalk/40 outline-none focus:border-volt">
+        </label>
+      </form>
+
+      <nav class="no-scrollbar flex gap-1 overflow-x-auto px-4 pb-3 sm:px-6 lg:hidden" aria-label="Main">${pills}</nav>
     </header>`;
 
-  if (onShop) highlightCategory(activeCategory ?? "");
+  if (onShop) highlightCategory(params.get("category") ?? "");
+
+  document.getElementById("search-toggle").addEventListener("click", (event) => {
+    const row = document.getElementById("search-row");
+    const opening = row.classList.toggle("hidden") === false;
+    event.currentTarget.setAttribute("aria-expanded", String(opening));
+    if (opening) row.querySelector("input").focus();
+  });
+
+  // Close the account menu when clicking anywhere else.
+  document.addEventListener("click", (event) => {
+    const menu = document.getElementById("account-menu");
+    if (menu?.open && !menu.contains(event.target)) menu.open = false;
+  });
 
   document.getElementById("logout-btn")?.addEventListener("click", async () => {
     try {
@@ -108,13 +142,30 @@ function renderHeader(user, categories) {
   });
 }
 
-function renderFooter() {
+function renderFooter(categories) {
   document.getElementById("site-footer").innerHTML = html`
-    <footer class="mt-20 border-t border-stone-200 bg-white">
-      <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-10 text-sm text-stone-500 sm:flex-row sm:justify-between sm:px-6">
-        <p><span class="font-black tracking-[0.2em] text-stone-900">OZREN</span> · Shoes made to move.</p>
-        <p>© ${new Date().getFullYear()} OZREN. A portfolio project.</p>
+    <footer class="mt-24 overflow-hidden bg-asphalt text-chalk">
+      <div class="mx-auto grid max-w-[90rem] gap-10 px-4 pt-16 sm:grid-cols-3 sm:px-6">
+        <div>
+          <p class="max-w-xs text-sm text-chalk/60">Running, casual, boots and formal shoes in EU sizes 36 to 46. Free shipping and 30-day returns on every order.</p>
+        </div>
+        <nav aria-label="Shop">
+          <p class="text-sm font-semibold">Shop</p>
+          <ul class="mt-3 space-y-2 text-sm text-chalk/60">
+            <li><a href="/shop.html" class="hover:text-chalk">All shoes</a></li>
+            ${categories.map((c) => html`<li><a href="/shop.html?category=${encodeURIComponent(c.slug)}" class="hover:text-chalk">${c.name}</a></li>`)}
+          </ul>
+        </nav>
+        <nav aria-label="Your account">
+          <p class="text-sm font-semibold">Your account</p>
+          <ul class="mt-3 space-y-2 text-sm text-chalk/60">
+            <li><a href="/cart.html" class="hover:text-chalk">Cart</a></li>
+            <li><a href="/orders.html" class="hover:text-chalk">My orders</a></li>
+          </ul>
+        </nav>
       </div>
+      <p class="mx-auto mt-12 max-w-[90rem] px-4 text-xs text-chalk/40 sm:px-6">© ${new Date().getFullYear()} OZREN. A portfolio project.</p>
+      <p aria-hidden="true" class="text-outline -mb-[0.18em] select-none text-center font-display text-[24vw] leading-none">OZREN</p>
     </footer>`;
 }
 
@@ -126,7 +177,7 @@ export async function initLayout() {
     cart.get().catch(() => null),
   ]);
   renderHeader(user, categories);
-  renderFooter();
+  renderFooter(categories);
   updateCartBadge(currentCart?.item_count ?? 0);
   return user;
 }

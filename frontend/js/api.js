@@ -40,13 +40,29 @@ function errorMessage(data, status) {
   return `Something went wrong (error ${status}). Please try again.`;
 }
 
+// Give up on a request after this long, so a stuck server never leaves the page
+// spinning forever. The user gets a clear message instead.
+const REQUEST_TIMEOUT_MS = 15000;
+
 export async function api(path, { method = "GET", body, query } = {}) {
-  const response = await fetch(buildUrl(path, query), {
-    method,
-    credentials: "same-origin",
-    headers: body !== undefined ? { "Content-Type": "application/json" } : {},
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      method,
+      credentials: "same-origin",
+      headers: body !== undefined ? { "Content-Type": "application/json" } : {},
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (err) {
+    // fetch() only throws when there is no response at all: server stopped,
+    // network down, or our timeout fired. (HTTP errors like 404 don't throw.)
+    const message =
+      err.name === "TimeoutError"
+        ? "The server is taking too long to answer. Please try again."
+        : "Can't reach the server. Is it running?";
+    throw new ApiError(0, message, null);
+  }
 
   // 204 No Content has no body; other responses should be JSON.
   const data = response.status === 204 ? null : await response.json().catch(() => null);

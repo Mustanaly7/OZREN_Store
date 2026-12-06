@@ -5,25 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shop · OZREN</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Fonts + OZREN theme colors (same block on every page; Tailwind's browser build reads it) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500&family=Poppins:wght@400;500;600&display=swap">
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+      --font-display: "Anton", "Impact", sans-serif;
+      --font-condensed: "Oswald", "Arial Narrow", sans-serif;
+      --color-asphalt: #1b1a18;
+      --color-graphite: #2a2824;
+      --color-chalk: #f1eee6;
+      --color-volt: #f4e225;
+      --color-suede: #8a5a3b;
+      --color-gum: #c48a52;
+    }
+  </style>
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script type="module" src="/js/pages/shop.js"></script>
 </head>
-<body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+<body class="flex min-h-screen flex-col bg-asphalt text-chalk antialiased">
   <div id="site-header"></div>
 
   <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 id="page-title" class="text-3xl font-bold">All shoes</h1>
-        <p id="result-count" class="mt-1 text-sm text-stone-500" aria-live="polite">&nbsp;</p>
+        <h1 id="page-title" class="font-display text-5xl uppercase tracking-wide sm:text-6xl">All shoes</h1>
+        <p id="result-count" class="mt-1 text-sm text-chalk/60" aria-live="polite">&nbsp;</p>
       </div>
       <div class="flex items-center gap-3">
         <button id="toggle-filters" type="button" aria-controls="filters" aria-expanded="false"
-          class="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium lg:hidden">Filters</button>
+          class="rounded-full border border-chalk/20 px-4 py-2 text-sm font-medium lg:hidden">Filters</button>
         <label class="flex items-center gap-2 text-sm">
-          <span class="text-stone-500">Sort</span>
-          <select id="sort" class="rounded-full border border-stone-300 bg-white px-3 py-2 text-sm">
+          <span class="text-chalk/60">Sort</span>
+          <select id="sort" class="rounded-full border border-chalk/20 bg-graphite px-3 py-2 text-sm">
             <option value="newest">Newest</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>

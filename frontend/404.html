@@ -5,6 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found · OZREN</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Fonts + OZREN theme colors (same block on every page; Tailwind's browser build reads it) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500&family=Poppins:wght@400;500;600&display=swap">
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+      --font-display: "Anton", "Impact", sans-serif;
+      --font-condensed: "Oswald", "Arial Narrow", sans-serif;
+      --color-asphalt: #1b1a18;
+      --color-graphite: #2a2824;
+      --color-chalk: #f1eee6;
+      --color-volt: #f4e225;
+      --color-suede: #8a5a3b;
+      --color-gum: #c48a52;
+    }
+  </style>
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script type="module">
@@ -12,13 +29,13 @@
     initLayout();
   </script>
 </head>
-<body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+<body class="flex min-h-screen flex-col bg-asphalt text-chalk antialiased">
   <div id="site-header"></div>
   <main class="flex flex-1 flex-col items-center justify-center px-4 py-24 text-center">
-    <p class="text-sm font-semibold uppercase tracking-[0.3em] text-orange-600">404</p>
-    <h1 class="mt-3 text-3xl font-bold">This page took a wrong turn.</h1>
-    <p class="mt-2 text-stone-500">The page you're looking for doesn't exist.</p>
-    <a href="/shop.html" class="mt-8 rounded-full bg-stone-900 px-6 py-3 font-semibold text-white">Go to the shop</a>
+    <p class="font-display text-[10rem] leading-none text-transparent [-webkit-text-stroke:2px_rgb(244_226_37/0.6)]">404</p>
+    <h1 class="mt-3 font-display text-4xl uppercase">This page took a wrong turn</h1>
+    <p class="mt-2 text-chalk/60">The page you're looking for doesn't exist.</p>
+    <a href="/shop.html" class="mt-8 rounded-full bg-chalk px-6 py-3 font-semibold text-asphalt">Go to the shop</a>
   </main>
   <div id="site-footer"></div>
 </body>

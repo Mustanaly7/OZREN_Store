@@ -14,7 +14,7 @@ let busy = false; // ignore clicks while a request is running
 
 function renderMessages(messages) {
   document.getElementById("cart-messages").innerHTML = html`${messages.map((m) => html`
-    <p class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">${m}</p>`)}`;
+    <p class="rounded-xl border border-volt/30 bg-volt/10 p-3 text-sm text-volt">${m}</p>`)}`;
 }
 
 function cartRow(item) {
@@ -28,14 +28,14 @@ function cartRow(item) {
       <div class="flex flex-1 flex-col justify-between gap-3 sm:flex-row">
         <div>
           <a href="${url}" class="font-semibold hover:underline">${item.product_name}</a>
-          <p class="mt-1 text-sm text-stone-500">${item.color} · Size ${item.size}</p>
-          <p class="mt-1 text-sm text-stone-500">${formatPrice(item.unit_price)} each</p>
-          ${item.stock <= 3 && html`<p class="mt-1 text-sm font-medium text-orange-700">Only ${item.stock} left</p>`}
+          <p class="mt-1 text-sm text-chalk/60">${item.color} · Size ${item.size}</p>
+          <p class="mt-1 text-sm text-chalk/60">${formatPrice(item.unit_price)} each</p>
+          ${item.stock <= 3 && html`<p class="mt-1 text-sm font-medium text-volt">Only ${item.stock} left</p>`}
         </div>
         <div class="flex items-center gap-6 sm:flex-col sm:items-end sm:justify-between">
           <p class="font-semibold">${formatPrice(item.line_total)}</p>
           <div class="flex items-center gap-3">
-            <div class="flex items-center rounded-full border border-stone-300 bg-white">
+            <div class="flex items-center rounded-full border border-chalk/20 bg-graphite">
               <button type="button" data-action="qty" data-id="${item.variant_id}" data-qty="${item.quantity - 1}"
                 class="px-3 py-1.5 disabled:opacity-30" ${item.quantity <= 1 ? "disabled" : ""} aria-label="Decrease quantity">−</button>
               <span class="w-8 text-center text-sm font-medium" aria-label="Quantity">${item.quantity}</span>
@@ -43,7 +43,7 @@ function cartRow(item) {
                 class="px-3 py-1.5 disabled:opacity-30" ${item.quantity >= maxQty ? "disabled" : ""} aria-label="Increase quantity">+</button>
             </div>
             <button type="button" data-action="remove" data-id="${item.variant_id}"
-              class="text-sm text-stone-500 underline hover:text-red-700">Remove</button>
+              class="text-sm text-chalk/60 underline hover:text-red-400">Remove</button>
           </div>
         </div>
       </div>
@@ -56,10 +56,10 @@ function render(data) {
 
   if (data.items.length === 0) {
     container.innerHTML = html`
-      <div class="rounded-3xl bg-white p-12 text-center ring-1 ring-stone-200">
+      <div class="rounded-3xl bg-graphite p-12 text-center ring-1 ring-chalk/10">
         <p class="text-lg font-semibold">Your cart is empty.</p>
-        <p class="mt-1 text-stone-500">Find a pair you love.</p>
-        <a href="/shop.html" class="mt-6 inline-block rounded-full bg-stone-900 px-6 py-3 font-semibold text-white">Start shopping</a>
+        <p class="mt-1 text-chalk/60">Find a pair you love.</p>
+        <a href="/shop.html" class="mt-6 inline-block rounded-full bg-chalk px-6 py-3 font-semibold text-asphalt">Start shopping</a>
       </div>`;
     return;
   }
@@ -70,16 +70,16 @@ function render(data) {
 
   container.innerHTML = html`
     <div class="grid gap-10 lg:grid-cols-[1fr_22rem]">
-      <ul class="divide-y divide-stone-200 border-y border-stone-200">${data.items.map(cartRow)}</ul>
+      <ul class="divide-y divide-chalk/10 border-y border-chalk/10">${data.items.map(cartRow)}</ul>
 
-      <aside class="h-fit rounded-3xl bg-white p-6 ring-1 ring-stone-200">
-        <h2 class="text-lg font-bold">Order summary</h2>
+      <aside class="h-fit rounded-3xl bg-graphite p-6 ring-1 ring-chalk/10">
+        <h2 class="font-condensed text-xl font-medium uppercase tracking-wide">Order summary</h2>
         <dl class="mt-4 space-y-3 text-sm">
-          <div class="flex justify-between"><dt class="text-stone-500">Subtotal (${data.item_count} ${data.item_count === 1 ? "pair" : "pairs"})</dt><dd>${formatPrice(data.subtotal)}</dd></div>
-          <div class="flex justify-between"><dt class="text-stone-500">Shipping</dt><dd class="text-emerald-700">Free</dd></div>
-          <div class="flex justify-between border-t border-stone-200 pt-3 text-base font-bold"><dt>Total</dt><dd>${formatPrice(data.subtotal)}</dd></div>
+          <div class="flex justify-between"><dt class="text-chalk/60">Subtotal (${data.item_count} ${data.item_count === 1 ? "pair" : "pairs"})</dt><dd>${formatPrice(data.subtotal)}</dd></div>
+          <div class="flex justify-between"><dt class="text-chalk/60">Shipping</dt><dd class="text-emerald-400">Free</dd></div>
+          <div class="flex justify-between border-t border-chalk/10 pt-3 text-base font-bold"><dt>Total</dt><dd>${formatPrice(data.subtotal)}</dd></div>
         </dl>
-        <a href="${checkoutUrl}" class="mt-6 block rounded-full bg-orange-600 py-4 text-center font-semibold text-white hover:bg-orange-500">
+        <a href="${checkoutUrl}" class="mt-6 block rounded-full bg-volt py-4 text-center font-semibold text-asphalt hover:bg-chalk">
           ${user ? "Checkout" : "Log in to check out"}
         </a>
         <a href="/shop.html" class="mt-3 block text-center text-sm underline">Continue shopping</a>

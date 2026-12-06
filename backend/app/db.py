@@ -30,7 +30,16 @@ class Base(DeclarativeBase):
 
 # pool_pre_ping checks a connection is alive before using it,
 # which avoids errors after Postgres restarts.
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+#
+# connect_timeout: give up connecting after a few seconds. Without it, psycopg on
+# Windows waits FOREVER when Postgres isn't running (e.g. Docker is stopped), so
+# every API request hangs, and once all worker threads are stuck the whole API
+# stops responding. With it, requests fail fast with a clear 503 (see main.py).
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    connect_args={"connect_timeout": settings.db_connect_timeout},
+)
 
 # expire_on_commit=False keeps objects usable after commit
 # (handy when returning them from an API route).

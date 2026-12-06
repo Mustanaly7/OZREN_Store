@@ -87,10 +87,15 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/products/{product_id}/image", response_model=AdminProductOut)
-async def upload_product_image(product_id: int, file: UploadFile, db: Session = Depends(get_db)):
-    """Upload a JPG/PNG/WEBP photo (max 5 MB). Replaces the old photo."""
+def upload_product_image(product_id: int, file: UploadFile, db: Session = Depends(get_db)):
+    """Upload a JPG/PNG/WEBP photo (max 5 MB). Replaces the old photo.
+
+    A plain `def` (not `async def`) on purpose: the database and file writes below
+    are blocking calls. FastAPI runs `def` routes in a worker thread; inside an
+    `async def` they would freeze the whole server until they finish.
+    """
     # Read at most 1 byte more than the limit, so a huge upload can't fill the memory.
-    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+    data = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     return catalog_service.set_product_image(db, product_id, data)
 
 

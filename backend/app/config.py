@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     """All settings come from the .env file in the project root."""
 
     database_url: str
+    # Seconds to wait for Postgres before giving up (see db.py for why this matters).
+    db_connect_timeout: int = 3
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 days

@@ -8,7 +8,14 @@ import redis
 
 from app.config import settings
 
-redis_client = redis.Redis.from_url(settings.redis_url, decode_responses=True)
+# Timeouts (seconds) so a stopped or stuck Redis makes requests fail fast
+# with a 503 instead of hanging.
+redis_client = redis.Redis.from_url(
+    settings.redis_url,
+    decode_responses=True,
+    socket_connect_timeout=3,
+    socket_timeout=5,
+)
 
 
 def get_redis() -> redis.Redis:

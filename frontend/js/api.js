@@ -1,8 +1,12 @@
 // Small wrapper around fetch() for talking to our FastAPI backend.
 //
-// - Everything is on the same origin, so the httpOnly login cookie is sent
-//   automatically (credentials: "same-origin"). JavaScript never sees the token.
+// - The backend runs on its own server (see config.js), so every path gets
+//   API_BASE in front of it.
+// - credentials: "include" makes the browser send our httpOnly login cookie
+//   to that other port. JavaScript itself never sees the token.
 // - Errors from FastAPI ({"detail": ...}) become a readable ApiError message.
+
+import { API_BASE } from "./config.js";
 
 export class ApiError extends Error {
   constructor(status, message, data) {
@@ -12,8 +16,9 @@ export class ApiError extends Error {
   }
 }
 
-/** Build "/api/products?size=42&sort=price_asc", skipping empty values. */
+/** Build "http://127.0.0.1:8000/api/products?size=42&sort=price_asc", skipping empty values. */
 function buildUrl(path, query) {
+  path = API_BASE + path;
   if (!query) return path;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -49,7 +54,7 @@ export async function api(path, { method = "GET", body, query } = {}) {
   try {
     response = await fetch(buildUrl(path, query), {
       method,
-      credentials: "same-origin",
+      credentials: "include",
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -60,7 +65,7 @@ export async function api(path, { method = "GET", body, query } = {}) {
     const message =
       err.name === "TimeoutError"
         ? "The server is taking too long to answer. Please try again."
-        : "Can't reach the server. Is it running?";
+        : `Can't reach the OZREN API at ${API_BASE}. Is the backend running? (cd backend, then: uv run fastapi dev app/main.py)`;
     throw new ApiError(0, message, null);
   }
 
@@ -88,8 +93,14 @@ export const auth = {
 };
 
 // ---- Cart helpers (each returns the whole updated cart) ----
+// Pages don't call these directly: they go through store.js, which keeps the
+// Redux cart state in step with the server.
 
 export const cart = {
+  // Guests: price the cart kept in the browser (nothing is saved on the server).
+  preview: (items) => api("/api/cart/preview", { method: "POST", body: { items } }),
+  // Logged in: the cart saved in the database.
+  merge: (items) => api("/api/cart/merge", { method: "POST", body: { items } }),
   get: () => api("/api/cart"),
   add: (variantId, quantity = 1) => api("/api/cart/items", { method: "POST", body: { variant_id: variantId, quantity } }),
   update: (variantId, quantity) => api(`/api/cart/items/${variantId}`, { method: "PATCH", body: { quantity } }),

@@ -1,0 +1,20 @@
+{
+    "workbench.colorTheme": "Visual Studio Light",
+    "workbench.preferredDarkColorTheme": "Visual Studio Light",
+
+    // Live Server ("Go Live"): serve the frontend folder as the website root,
+    // so links like /shop.html and /js/api.js work. Opens http://127.0.0.1:5500
+    "liveServer.settings.root": "/frontend",
+    "liveServer.settings.port": 5500,
+    "liveServer.settings.host": "127.0.0.1",
+    // Don't reload the browser when backend code or uploaded photos change.
+    "liveServer.settings.ignoreFiles": [
+        ".vscode/**",
+        "backend/**",
+        "media/**",
+        "**/*.scss",
+        "**/*.sass",
+        "**/*.ts"
+    ],
+    "python.terminal.useEnvFile": true
+}

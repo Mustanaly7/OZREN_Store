@@ -47,17 +47,21 @@ async function loadList() {
     table.innerHTML = page.items.length
       ? html`<table class="w-full text-sm">
           <thead class="border-b border-stone-100 text-left text-stone-500">
-            <tr><th class="p-4 font-medium">Order</th><th class="p-4 font-medium">Customer</th><th class="p-4 font-medium">Date</th>
-                <th class="p-4 font-medium">Status</th><th class="p-4 text-right font-medium">Total</th></tr>
+            <tr><th class="py-4 pl-3 pr-1 font-medium sm:p-4">Order</th><th class="px-3 py-4 sm:p-4 font-medium">Customer</th><th class="hidden px-3 py-4 sm:p-4 font-medium xl:table-cell">Date</th>
+                <th class="hidden px-3 py-4 sm:p-4 font-medium md:table-cell">Status</th><th class="py-4 pl-1 pr-3 text-right font-medium sm:p-4">Total</th></tr>
           </thead>
           <tbody class="divide-y divide-stone-100">
             ${page.items.map((o) => html`
               <tr data-id="${o.id}" class="cursor-pointer hover:bg-stone-50 ${o.id === selected ? "bg-orange-50" : ""}">
-                <td class="p-4 font-semibold"><a href="?id=${o.id}" data-open="${o.id}">#${o.id}</a></td>
-                <td class="p-4"><p class="font-medium">${o.user.full_name}</p><p class="text-stone-500">${o.user.email}</p></td>
-                <td class="p-4 whitespace-nowrap text-stone-500">${formatDate(o.created_at)}</td>
-                <td class="p-4">${statusBadge(o.status)}</td>
-                <td class="p-4 text-right font-semibold">${formatPrice(o.total_amount)}</td>
+                <td class="py-4 pl-3 pr-1 font-semibold sm:p-4"><a href="?id=${o.id}" data-open="${o.id}">#${o.id}</a></td>
+                <!-- Narrow screens have no room for the Date column (below xl) or the Status column (below md),
+                     so those go in here, under the name. On phones the email is left out; it's on the order details. -->
+                <td class="px-3 py-4 sm:p-4"><p class="font-medium">${o.user.full_name}</p><p class="hidden text-stone-500 sm:block">${o.user.email}</p>
+                  <p class="text-stone-500 xl:hidden">${formatDate(o.created_at)}</p>
+                  <div class="mt-1.5 md:hidden">${statusBadge(o.status, "light")}</div></td>
+                <td class="hidden whitespace-nowrap px-3 py-4 sm:p-4 text-stone-500 xl:table-cell">${formatDate(o.created_at)}</td>
+                <td class="hidden px-3 py-4 sm:p-4 md:table-cell">${statusBadge(o.status, "light")}</td>
+                <td class="whitespace-nowrap py-4 pl-1 pr-3 text-right font-semibold sm:p-4">${formatPrice(o.total_amount)}</td>
               </tr>`)}
           </tbody>
         </table>`
@@ -72,7 +76,7 @@ async function loadList() {
         <button type="button" data-page="${page.page + 1}" ${page.page >= page.pages ? "disabled" : ""} class="rounded-lg border px-3 py-1 disabled:opacity-40">→</button>
       </span>`}`;
   } catch (err) {
-    table.innerHTML = html`<div class="p-4">${errorBox(err.message)}</div>`;
+    table.innerHTML = html`<div class="p-4">${errorBox(err.message, "light")}</div>`;
   }
 }
 
@@ -91,7 +95,7 @@ function renderDetail(order) {
       </div>
       <button type="button" data-close class="text-stone-400 hover:text-stone-900" aria-label="Close">✕</button>
     </div>
-    <div class="mt-3">${statusBadge(order.status)}
+    <div class="mt-3">${statusBadge(order.status, "light")}
       ${order.paid_at && html`<span class="ml-2 text-xs text-stone-500">Paid ${formatDate(order.paid_at)}</span>`}</div>
 
     <div class="mt-6 grid gap-4 text-sm sm:grid-cols-2">

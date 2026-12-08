@@ -2,6 +2,7 @@
 // call (require_admin), so these only work when logged in as an admin.
 
 import { api, ApiError } from "../api.js";
+import { API_BASE } from "../config.js";
 
 export const adminApi = {
   login: (email, password) => api("/api/auth/admin/login", { method: "POST", body: { email, password } }),
@@ -34,10 +35,10 @@ export const adminApi = {
   async uploadImage(productId, file) {
     const form = new FormData();
     form.append("file", file);
-    const response = await fetch(`/api/admin/products/${productId}/image`, {
+    const response = await fetch(`${API_BASE}/api/admin/products/${productId}/image`, {
       method: "POST",
       body: form, // the browser sets the multipart Content-Type header itself
-      credentials: "same-origin",
+      credentials: "include", // send the admin login cookie to the API server
     });
     const data = await response.json().catch(() => null);
     if (!response.ok) {

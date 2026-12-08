@@ -1,5 +1,7 @@
 // Shared UI helpers: safe HTML templates, price formatting, product cards, toasts.
 
+import { API_BASE } from "./config.js";
+
 // ---------------------------------------------------------------------
 // Safe HTML templates
 // ---------------------------------------------------------------------
@@ -109,7 +111,9 @@ const TINTS = [
 
 export function productImage(product, extraClasses = "") {
   if (isSafeImageUrl(product.image_url)) {
-    return html`<img src="${product.image_url}" alt="${product.name}" loading="lazy"
+    // Uploaded photos ("/media/...") live on the API server, not on Live Server.
+    const src = product.image_url.startsWith("/") ? API_BASE + product.image_url : product.image_url;
+    return html`<img src="${src}" alt="${product.name}" loading="lazy"
       class="h-full w-full object-cover ${extraClasses}">`;
   }
   const tint = TINTS[product.id % TINTS.length];
@@ -125,16 +129,18 @@ export function productUrl(product) {
 
 export function productCard(product) {
   const colorText = `${product.colors.length} color${product.colors.length === 1 ? "" : "s"}`;
+  // On phones the card is narrow, so the price tag is smaller (it shouldn't cover the shoe),
+  // and the name is cut at two lines, so one long name can't make its card much taller.
   return html`
-    <a href="${productUrl(product)}" class="group block rounded-[1.75rem]">
-      <div class="relative aspect-[4/5] overflow-hidden rounded-[1.75rem]">
+    <a href="${productUrl(product)}" class="group block rounded-[1.25rem] sm:rounded-[1.75rem]">
+      <div class="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] sm:rounded-[1.75rem]">
         ${productImage(product)}
         ${!product.in_stock &&
-        html`<span class="absolute left-4 top-4 rounded-full bg-asphalt px-3 py-1 text-xs font-medium text-chalk">Sold out</span>`}
-        <span class="absolute bottom-4 right-4 rounded-full bg-chalk px-3 py-1 text-sm font-semibold text-asphalt shadow-sm">${formatPrice(product.price)}</span>
+        html`<span class="absolute left-2.5 top-2.5 rounded-full bg-asphalt px-2.5 py-0.5 text-xs font-medium text-chalk sm:left-4 sm:top-4 sm:px-3 sm:py-1">Sold out</span>`}
+        <span class="absolute bottom-2.5 right-2.5 rounded-full bg-chalk px-2.5 py-0.5 text-xs font-semibold text-asphalt shadow-sm sm:bottom-4 sm:right-4 sm:px-3 sm:py-1 sm:text-sm">${formatPrice(product.price)}</span>
       </div>
-      <h3 class="mt-4 font-display text-xl uppercase tracking-wide group-hover:underline">${product.name}</h3>
-      <p class="mt-0.5 text-sm opacity-60">${product.category.name}, ${colorText}</p>
+      <h3 class="mt-3 line-clamp-2 font-display text-lg uppercase leading-tight tracking-wide group-hover:underline sm:mt-4 sm:text-xl" title="${product.name}">${product.name}</h3>
+      <p class="mt-0.5 text-xs opacity-60 sm:text-sm">${product.category.name}, ${colorText}</p>
     </a>`;
 }
 
@@ -142,7 +148,7 @@ export function productCard(product) {
 export function productCardSkeleton(count = 4) {
   return html`${Array.from({ length: count }, () => html`
     <div class="animate-pulse">
-      <div class="aspect-[4/5] rounded-[1.75rem] bg-current opacity-10"></div>
+      <div class="aspect-[4/5] rounded-[1.25rem] bg-current opacity-10 sm:rounded-[1.75rem]"></div>
       <div class="mt-4 h-5 w-2/3 rounded bg-current opacity-10"></div>
       <div class="mt-2 h-4 w-1/3 rounded bg-current opacity-10"></div>
     </div>`)}`;
@@ -167,15 +173,27 @@ export function colorHex(name) {
   return COLOR_HEX[String(name).toLowerCase()] ?? "#d6d3d1";
 }
 
+/** A thin light ring drawn inside a color swatch, so a black swatch still shows on our dark pages. */
+export const SWATCH_OUTLINE = "shadow-[inset_0_0_0_1px_rgb(241_238_230/0.35)]";
+
 // ---------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------
 
+// "dark" for the shop pages, "light" for the white admin pages.
 const STATUS_STYLES = {
-  pending: "bg-volt text-asphalt",
-  paid: "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/30",
-  shipped: "bg-chalk text-asphalt",
-  cancelled: "bg-chalk/10 text-chalk/60",
+  dark: {
+    pending: "bg-volt text-asphalt",
+    paid: "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/30",
+    shipped: "bg-chalk text-asphalt",
+    cancelled: "bg-chalk/10 text-chalk/60",
+  },
+  light: {
+    pending: "bg-amber-100 text-amber-900",
+    paid: "bg-emerald-100 text-emerald-800",
+    shipped: "bg-sky-100 text-sky-800",
+    cancelled: "bg-stone-200 text-stone-600",
+  },
 };
 
 const STATUS_LABELS = {
@@ -185,8 +203,8 @@ const STATUS_LABELS = {
   cancelled: "Cancelled",
 };
 
-export function statusBadge(status) {
-  return html`<span class="inline-block rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[status] ?? ""}">${STATUS_LABELS[status] ?? status}</span>`;
+export function statusBadge(status, theme = "dark") {
+  return html`<span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[theme][status] ?? ""}">${STATUS_LABELS[status] ?? status}</span>`;
 }
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -204,13 +222,16 @@ export function showToast(message, type = "info") {
   const colors = { info: "bg-chalk text-asphalt", success: "bg-volt text-asphalt", error: "bg-red-600 text-white" };
   const toast = document.createElement("div");
   toast.setAttribute("role", "status");
-  toast.className = `fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm font-medium shadow-lg ${colors[type] ?? colors.info}`;
+  // w-max + max-w: as wide as the message needs, but never wider than the screen.
+  // On phones it sits higher, above the product page's "Add to cart" bar.
+  toast.className = `fixed bottom-24 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-3xl px-5 py-3 text-center text-sm font-medium shadow-lg md:bottom-6 ${colors[type] ?? colors.info}`;
   toast.textContent = message;
   document.body.append(toast);
   setTimeout(() => toast.remove(), 3500);
 }
 
-/** A friendly error box (used when the API can't be reached). */
-export function errorBox(message) {
-  return html`<div class="rounded-2xl border border-red-500/30 bg-red-500/15 p-4 text-sm text-red-300">${message}</div>`;
+/** A friendly error box (used when the API can't be reached). theme: "dark" (shop) or "light" (admin). */
+export function errorBox(message, theme = "dark") {
+  const colors = theme === "light" ? "border-red-200 bg-red-50 text-red-800" : "border-red-500/30 bg-red-500/15 text-red-300";
+  return html`<div class="rounded-2xl border p-4 text-sm ${colors}">${message}</div>`;
 }

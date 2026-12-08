@@ -1,13 +1,12 @@
 // Cart page: change quantities, remove items, go to checkout.
 //
-// Every change calls the API, which returns the whole updated cart,
-// and we simply redraw. The server is always the source of truth.
+// The cart itself lives in the Redux store (store.js): in this browser for
+// guests, on the server for logged-in users. Every change returns the full cart
+// (names, prices, stock, fresh from the API) and we simply redraw.
 
-import { cart } from "../api.js";
-import { initLayout, updateCartBadge } from "../layout.js";
+import { initLayout } from "../layout.js";
+import { changeQuantity, loadCart, MAX_QTY, removeFromCart } from "../store.js";
 import { errorBox, formatPrice, html, productImage, showToast } from "../ui.js";
-
-const MAX_QTY = 10;
 const container = document.getElementById("cart");
 let user = null;
 let busy = false; // ignore clicks while a request is running
@@ -51,7 +50,6 @@ function cartRow(item) {
 }
 
 function render(data) {
-  updateCartBadge(data.item_count);
   renderMessages(data.messages);
 
   if (data.items.length === 0) {
@@ -96,12 +94,16 @@ container.addEventListener("click", async (event) => {
   try {
     const data =
       button.dataset.action === "remove"
-        ? await cart.remove(variantId)
-        : await cart.update(variantId, Number(button.dataset.qty));
+        ? await removeFromCart(variantId)
+        : await changeQuantity(variantId, Number(button.dataset.qty));
     render(data);
   } catch (err) {
     showToast(err.message, "error");
-    render(await cart.get()); // re-sync with the server
+    try {
+      render(await loadCart()); // re-sync with the server
+    } catch {
+      // still unreachable: keep showing what we had
+    }
   } finally {
     busy = false;
   }
@@ -110,7 +112,7 @@ container.addEventListener("click", async (event) => {
 async function start() {
   user = await initLayout();
   try {
-    render(await cart.get());
+    render(await loadCart());
   } catch (err) {
     container.innerHTML = errorBox(err.message);
   }

@@ -3,8 +3,9 @@
 // Guests are sent to login.html?next=/checkout.html; after logging in their
 // guest cart is merged into their account and they land back here.
 
-import { cart, orders } from "../api.js";
-import { initLayout, updateCartBadge } from "../layout.js";
+import { orders } from "../api.js";
+import { initLayout } from "../layout.js";
+import { cartPlacedAsOrder, loadCart } from "../store.js";
 import { errorBox, formatPrice, html, productImage } from "../ui.js";
 
 const container = document.getElementById("checkout");
@@ -102,7 +103,7 @@ async function placeOrder(event, user) {
   try {
     // expected_total: if prices changed since this page loaded, the server refuses.
     const order = await orders.place({ ...data, shipping_phone: data.shipping_phone || null, expected_total: currentCart.subtotal });
-    updateCartBadge(0);
+    cartPlacedAsOrder(); // the server emptied the saved cart; empty the Redux one too
     location.href = `/order.html?id=${order.id}`;
   } catch (err) {
     errorEl.textContent = err.message;
@@ -112,7 +113,7 @@ async function placeOrder(event, user) {
     // Stock or prices changed: reload the summary so the customer sees the new numbers.
     if (err.status === 409) {
       const kept = Object.fromEntries(new FormData(form));
-      currentCart = await cart.get();
+      currentCart = await loadCart();
       if (currentCart.items.length === 0) return renderEmpty();
       render(user);
       // Put back what the customer already typed into the re-drawn form.
@@ -131,7 +132,7 @@ async function start() {
     return;
   }
   try {
-    currentCart = await cart.get();
+    currentCart = await loadCart();
   } catch (err) {
     container.innerHTML = errorBox(err.message);
     return;

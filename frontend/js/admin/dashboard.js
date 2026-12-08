@@ -30,7 +30,7 @@ function render(stats) {
                 <p class="font-medium">#${o.id} · ${o.user.full_name}</p>
                 <p class="text-stone-500">${formatDate(o.created_at)}</p>
               </div>
-              <div class="flex items-center gap-3">${statusBadge(o.status)}<span class="font-semibold">${formatPrice(o.total_amount)}</span></div>
+              <div class="flex items-center gap-3">${statusBadge(o.status, "light")}<span class="font-semibold">${formatPrice(o.total_amount)}</span></div>
             </a>
           </li>`)}
       </ul>`
@@ -56,7 +56,7 @@ async function start() {
   try {
     render(await adminApi.stats());
   } catch (err) {
-    document.getElementById("stats").innerHTML = html`<div class="col-span-full">${errorBox(err.message)}</div>`;
+    document.getElementById("stats").innerHTML = html`<div class="col-span-full">${errorBox(err.message, "light")}</div>`;
   }
 }
 

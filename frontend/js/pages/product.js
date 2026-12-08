@@ -1,11 +1,10 @@
 // Product page: pick a color and size, see stock, choose quantity.
 // URL: /product.html?slug=ozren-aero
 
-import { ApiError, cart, catalog } from "../api.js";
-import { initLayout, updateCartBadge } from "../layout.js";
-import { colorHex, errorBox, formatPrice, html, productCard, productImage, showToast } from "../ui.js";
-
-const MAX_QTY = 10; // most pairs of one variant a customer can add at once
+import { ApiError, catalog } from "../api.js";
+import { initLayout } from "../layout.js";
+import { addToCart as addToCartStore, MAX_QTY } from "../store.js";
+import { colorHex, errorBox, formatPrice, html, productCard, productImage, showToast, SWATCH_OUTLINE } from "../ui.js";
 
 const container = document.getElementById("product");
 let product = null;
@@ -74,13 +73,13 @@ function render() {
           <div class="mt-3 flex flex-wrap gap-3">
             ${colors.map((color) => html`
               <button type="button" data-color="${color}" aria-pressed="${color === selectedColor}" title="${color}"
-                class="h-10 w-10 rounded-full border-2 ${color === selectedColor ? "border-volt ring-2 ring-volt ring-offset-2 ring-offset-asphalt" : "border-chalk/20 hover:border-chalk/60"}"
+                class="h-10 w-10 rounded-full border-2 ${SWATCH_OUTLINE} ${color === selectedColor ? "border-volt ring-2 ring-volt ring-offset-2 ring-offset-asphalt" : "border-chalk/20 hover:border-chalk/60"}"
                 style="background:${colorHex(color)}"><span class="sr-only">${color}</span></button>`)}
           </div>
         </fieldset>
 
         <!-- Size -->
-        <fieldset class="mt-8">
+        <fieldset id="size-picker" class="mt-8 scroll-mt-28 rounded-xl transition-shadow">
           <legend class="text-sm font-semibold">Size (EU)</legend>
           <div class="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-6">
             ${sizes.map((v) => {
@@ -98,16 +97,18 @@ function render() {
           <p class="mt-3 text-sm" id="stock-message">${stockMessage(variant)}</p>
         </fieldset>
 
-        <!-- Quantity + add to cart -->
-        <div class="mt-8 flex flex-wrap items-center gap-4">
-          <div class="flex items-center rounded-full border border-chalk/20 bg-graphite">
-            <button type="button" data-qty="-1" class="px-4 py-3 text-lg disabled:opacity-30" ${quantity <= 1 ? "disabled" : ""} aria-label="Decrease quantity">−</button>
+        <!-- Quantity + add to cart. On phones this bar sticks to the bottom of the screen
+             while you scroll through the details, so "Add to cart" is always in reach. -->
+        <div class="sticky bottom-0 z-20 -mx-4 mt-8 flex items-center gap-3 border-t border-chalk/10 bg-asphalt/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:static md:mx-0 md:gap-4 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+          <div class="flex shrink-0 items-center rounded-full border border-chalk/20 bg-graphite">
+            <button type="button" data-qty="-1" class="px-3 py-3 text-lg disabled:opacity-30 sm:px-4" ${quantity <= 1 ? "disabled" : ""} aria-label="Decrease quantity">−</button>
             <input id="qty" type="number" min="1" max="${maxQty}" value="${quantity}" aria-label="Quantity"
-              class="no-spinner w-12 bg-transparent text-center font-medium outline-none">
-            <button type="button" data-qty="1" class="px-4 py-3 text-lg disabled:opacity-30" ${quantity >= maxQty ? "disabled" : ""} aria-label="Increase quantity">+</button>
+              class="no-spinner w-10 bg-transparent text-center font-medium outline-none sm:w-12">
+            <button type="button" data-qty="1" class="px-3 py-3 text-lg disabled:opacity-30 sm:px-4" ${quantity >= maxQty ? "disabled" : ""} aria-label="Increase quantity">+</button>
           </div>
-          <button id="add-to-cart" type="button" ${canAdd ? "" : "disabled"}
-            class="flex-1 rounded-full bg-volt px-8 py-4 font-semibold text-asphalt hover:bg-chalk disabled:cursor-not-allowed disabled:bg-chalk/20 disabled:text-chalk/50">
+          <!-- With no size picked yet the button stays clickable: it scrolls to the sizes. -->
+          <button id="add-to-cart" type="button" ${variant && !canAdd ? "disabled" : ""}
+            class="flex-1 whitespace-nowrap rounded-full px-4 py-4 font-semibold sm:px-8 disabled:cursor-not-allowed disabled:bg-chalk/20 disabled:text-chalk/50 ${variant ? "bg-volt text-asphalt hover:bg-chalk" : "bg-chalk/15 text-chalk hover:bg-chalk/25"}">
             ${variant ? (canAdd ? "Add to cart" : "Sold out") : "Select a size"}
           </button>
         </div>
@@ -146,7 +147,8 @@ container.addEventListener("click", (event) => {
     quantity = Math.min(Math.max(quantity + Number(button.dataset.qty), 1), maxQty);
     render();
   } else if (button.id === "add-to-cart") {
-    addToCart();
+    if (selectedVariant()) addToCart();
+    else showSizePicker();
   }
 });
 
@@ -159,6 +161,15 @@ container.addEventListener("change", (event) => {
   render();
 });
 
+/** "Select a size" was tapped: scroll to the sizes and flash a yellow outline around them. */
+function showSizePicker() {
+  const picker = document.getElementById("size-picker");
+  picker.scrollIntoView({ behavior: "smooth", block: "start" });
+  picker.classList.add("ring-2", "ring-volt", "ring-offset-8", "ring-offset-asphalt");
+  setTimeout(() => picker.classList.remove("ring-2", "ring-volt", "ring-offset-8", "ring-offset-asphalt"), 1200);
+  picker.querySelector("button[data-size]:not([disabled])")?.focus({ preventScroll: true });
+}
+
 async function addToCart() {
   const variant = selectedVariant();
   if (!variant) return;
@@ -166,8 +177,9 @@ async function addToCart() {
   button.disabled = true;
   button.textContent = "Adding…";
   try {
-    const updated = await cart.add(variant.id, quantity);
-    updateCartBadge(updated.item_count);
+    // The Redux store saves it (browser for guests, server when logged in);
+    // the header badge updates by itself.
+    await addToCartStore(variant, quantity);
     showToast(`Added ${product.name} (size ${variant.size}) to your cart`, "success");
   } catch (err) {
     showToast(err.message, "error");
@@ -216,6 +228,8 @@ async function start() {
   }
 
   document.title = `${product.name} · OZREN`;
+  // Search engines that run JavaScript (like Google) pick up this product's own description.
+  if (product.description) document.querySelector('meta[name="description"]')?.setAttribute("content", product.description);
   // Start with the first color that has something in stock.
   const firstInStock = product.variants.find((v) => v.stock > 0);
   selectedColor = (firstInStock ?? product.variants[0])?.color ?? null;

@@ -15,6 +15,29 @@ class CartItemUpdate(BaseModel):
     quantity: int = Field(ge=0, le=MAX_QTY_PER_ITEM, description="0 removes the item")
 
 
+# Most different shoes in one guest cart we accept, so nobody can send us a
+# list of 10,000 ids to look up.
+MAX_LINES_PER_CART = 50
+
+
+class GuestCartLine(BaseModel):
+    variant_id: int
+    quantity: int = Field(ge=1, le=MAX_QTY_PER_ITEM)
+
+
+class GuestCartIn(BaseModel):
+    """A guest's cart, sent by the browser (it lives in Redux + localStorage there)."""
+
+    items: list[GuestCartLine] = Field(default_factory=list, max_length=MAX_LINES_PER_CART)
+
+    def quantities(self) -> dict[int, int]:
+        """{variant_id: quantity}. If a variant is listed twice, the quantities add up."""
+        result: dict[int, int] = {}
+        for line in self.items:
+            result[line.variant_id] = result.get(line.variant_id, 0) + line.quantity
+        return result
+
+
 class CartItemOut(BaseModel):
     variant_id: int
     product_id: int

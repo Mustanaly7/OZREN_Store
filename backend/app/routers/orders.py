@@ -1,13 +1,11 @@
 """Customer order endpoints. All require login."""
 
-import redis
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import User
-from app.redis_client import get_redis
 from app.schemas.order import OrderOut, OrderSummary, PlaceOrderRequest
 from app.services import order_service
 
@@ -19,10 +17,9 @@ def place_order(
     data: PlaceOrderRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-    r: redis.Redis = Depends(get_redis),
 ):
     """Checkout: turn the cart into a 'pending' order and reserve the stock."""
-    return order_service.place_order(db, r, user, data)
+    return order_service.place_order(db, user, data)
 
 
 @router.get("", response_model=list[OrderSummary])

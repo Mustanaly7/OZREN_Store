@@ -5,7 +5,7 @@
 
 import { catalog } from "../api.js";
 import { highlightCategory, initLayout } from "../layout.js";
-import { colorHex, errorBox, formatPrice, html, productCard, productCardSkeleton } from "../ui.js";
+import { colorHex, errorBox, formatPrice, html, productCard, productCardSkeleton, SWATCH_OUTLINE } from "../ui.js";
 
 const FILTER_KEYS = ["category", "q", "size", "color", "min_price", "max_price", "sort", "page"];
 const PAGE_SIZE = 12;
@@ -81,7 +81,7 @@ function renderFilters() {
       const active = (state.color ?? "").toLowerCase() === color.toLowerCase();
       return html`<button type="button" data-color="${color}" aria-pressed="${active}" title="${color}"
         class="flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm ${active ? "border-volt ring-1 ring-volt" : "border-chalk/20 bg-graphite hover:border-chalk"}">
-        <span class="h-6 w-6 rounded-full border border-chalk/20" style="background:${colorHex(color)}"></span>${color}
+        <span class="h-6 w-6 rounded-full ${SWATCH_OUTLINE}" style="background:${colorHex(color)}"></span>${color}
       </button>`;
     })}
   </div>`;

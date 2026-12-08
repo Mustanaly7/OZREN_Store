@@ -15,19 +15,22 @@ def test_full_customer_journey(client, shop, db):
     variant = shop["cheap"].variants[0]  # ZZ Cheap Runner, 42 / Black, $50, stock 5
 
     # 1. A guest browses and finds the shoe
-    assert client.get("/").status_code == 200
+    assert client.get("/api/categories").status_code == 200
     product = client.get("/api/products/zz-cheap").json()
     assert any(v["id"] == variant.id for v in product["variants"])
 
-    # 2. The guest adds 2 pairs to the cart
-    cart = client.post("/api/cart/items", json={"variant_id": variant.id, "quantity": 2}).json()
+    # 2. The guest adds 2 pairs to the cart. A guest cart lives in the browser
+    #    (Redux + localStorage); the cart page asks the API to price it.
+    guest_cart = {"items": [{"variant_id": variant.id, "quantity": 2}]}
+    cart = client.post("/api/cart/preview", json=guest_cart).json()
     assert cart["item_count"] == 2
 
     # 3. Checkout as a guest is refused (the page redirects to login)
     assert client.post("/api/orders", json=SHIPPING).status_code == 401
 
-    # 4. The guest signs up, and the cart comes along
+    # 4. The guest signs up, and the browser sends its cart along to be saved
     client.post("/api/auth/signup", json={"email": "sara@example.com", "password": "secret123", "full_name": "Sara Ahmed"})
+    client.post("/api/cart/merge", json=guest_cart)
     cart = client.get("/api/cart").json()
     assert cart["item_count"] == 2 and cart["subtotal"] == "100.00"
 

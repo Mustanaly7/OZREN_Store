@@ -46,7 +46,7 @@ async function loadList() {
         </table>`
       : html`<p class="p-8 text-center text-sm text-stone-500">No categories yet.</p>`;
   } catch (err) {
-    table.innerHTML = html`<div class="p-4">${errorBox(err.message)}</div>`;
+    table.innerHTML = html`<div class="p-4">${errorBox(err.message, "light")}</div>`;
   }
 }
 

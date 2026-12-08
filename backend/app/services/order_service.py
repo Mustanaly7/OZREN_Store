@@ -8,7 +8,6 @@ import math
 from datetime import UTC, datetime
 from decimal import Decimal
 
-import redis
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -31,20 +30,21 @@ ALLOWED_TRANSITIONS = {
 # ---------------------------------------------------------------------
 
 
-def place_order(db: Session, r: redis.Redis, user: User, data: PlaceOrderRequest) -> Order:
+def place_order(db: Session, user: User, data: PlaceOrderRequest) -> Order:
     """Turn the user's cart into an order, all in ONE database transaction.
 
-    1. Read the cart (variant ids + quantities) from Redis.
+    1. Read the user's saved cart (variant ids + quantities).
     2. Lock those variant rows with SELECT ... FOR UPDATE. Any other checkout
        touching the same rows now waits until we finish, so two people can't
        both buy the last pair.
     3. Re-check stock and read the current prices.
-    4. Create the order + items (copying unit_price), and decrement stock.
-    5. Commit. Only after a successful commit do we clear the Redis cart.
-    If anything fails, the whole transaction rolls back: no order, no stock change.
+    4. Create the order + items (copying unit_price), decrement stock, and
+       empty the cart.
+    5. Commit: the order, the stock changes and the empty cart are saved together.
+    If anything fails, the whole transaction rolls back: no order, no stock
+    change, and the cart is still there.
     """
-    cart_key = cart_service.user_key(user.id)
-    quantities = cart_service.get_quantities(r, cart_key)
+    quantities = cart_service.get_quantities(db, user)
     if not quantities:
         raise ConflictError("Your cart is empty")
 
@@ -107,12 +107,12 @@ def place_order(db: Session, r: redis.Redis, user: User, data: PlaceOrderRequest
             )
 
         db.add(order)
+        cart_service.clear(db, user, commit=False)
         db.commit()
     except Exception:
         db.rollback()  # undo everything, including the stock changes
         raise
 
-    cart_service.clear(r, cart_key)
     return get_order(db, order.id)
 
 

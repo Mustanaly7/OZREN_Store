@@ -6,15 +6,28 @@ Run from the backend folder:
 It is safe to run more than once: rows are matched by slug or SKU, so
 running it again adds whatever is missing and never duplicates anything.
 It does NOT create users. Admins come from `app.scripts.create_admin` (Phase 3).
+
+Product photos: the originals live in `backend/seed_images/<product-slug>.webp`
+(committed to git, because `media/` is not). The seed copies each one into
+`media/products/` and stores its link (e.g. "/media/products/ozren-aero.webp")
+in the product's `image_url` column. A product that already has a photo, for
+example one an admin uploaded, is left alone.
 """
 
+import shutil
 from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import SessionLocal
 from app.models import Category, Product, ProductVariant
+from app.services.media_service import PRODUCT_IMAGE_FOLDER
+
+# backend/seed_images/: sample product photos, named after each product's slug.
+SEED_IMAGES_DIR = Path(__file__).resolve().parents[2] / "seed_images"
 
 CATEGORIES = [
     {"name": "Running", "slug": "running", "description": "Lightweight shoes built for distance and speed."},
@@ -130,6 +143,27 @@ def seed_product(db: Session, data: dict, category: Category) -> None:
             added += 1
     if added:
         print(f"      {added} variants")
+
+    attach_seed_image(product)
+
+
+def attach_seed_image(product: Product) -> None:
+    """Give the product its sample photo, if it has none yet.
+
+    The database stores only the link; the file itself goes into the media
+    folder, which the API serves at /media/... (the same place admin uploads go).
+    """
+    if product.image_url:
+        return  # keep whatever photo the product already has
+    source = SEED_IMAGES_DIR / f"{product.slug}.webp"
+    if not source.exists():
+        return  # no sample photo for this product; the shop shows a placeholder
+
+    folder = Path(settings.media_dir) / PRODUCT_IMAGE_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, folder / source.name)
+    product.image_url = f"/media/{PRODUCT_IMAGE_FOLDER}/{source.name}"
+    print(f"      photo {product.image_url}")
 
 
 def main() -> None:

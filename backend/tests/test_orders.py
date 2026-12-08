@@ -3,14 +3,13 @@
 import threading
 from decimal import Decimal
 
-import fakeredis
 import pytest
 from sqlalchemy import delete
 
 from app.db import SessionLocal
-from app.models import Category, Order, OrderStatus, Product, ProductVariant, User
+from app.models import CartItem, Category, Order, OrderStatus, Product, ProductVariant, User
 from app.schemas.order import PlaceOrderRequest
-from app.services import auth_service, cart_service, order_service
+from app.services import auth_service, order_service
 from app.services.errors import ConflictError
 
 SHIPPING = {
@@ -144,13 +143,14 @@ def test_order_list_summary(buyer, shop):
     assert summary["item_count"] == 2 and summary["total_amount"] == "100.00"
 
 
-def test_status_transitions(db, shop, fake_redis):
+def test_status_transitions(db, shop):
     """Admin status rules: pending -> paid -> shipped; cancelled/shipped are final."""
     user = auth_service.create_user(db, "t@example.com", "secret123", "T")
     variant = shop["cheap"].variants[0]
-    fake_redis.hset(cart_service.user_key(user.id), variant.id, 2)
+    db.add(CartItem(user_id=user.id, variant_id=variant.id, quantity=2))
+    db.flush()
 
-    order = order_service.place_order(db, fake_redis, user, PlaceOrderRequest(**SHIPPING))
+    order = order_service.place_order(db, user, PlaceOrderRequest(**SHIPPING))
     order = order_service.admin_set_status(db, order.id, OrderStatus.PAID)
     assert order.paid_at is not None
     order = order_service.admin_set_status(db, order.id, OrderStatus.SHIPPED)
@@ -175,9 +175,9 @@ def test_two_buyers_cannot_both_get_the_last_pair():
     setup.commit()
     variant_id, user_ids = product.variants[0].id, [u.id for u in users]
 
-    fake = fakeredis.FakeRedis(decode_responses=True)
-    for uid in user_ids:
-        fake.hset(cart_service.user_key(uid), variant_id, 1)
+    # Both users have the last pair in their saved cart.
+    setup.add_all([CartItem(user_id=uid, variant_id=variant_id, quantity=1) for uid in user_ids])
+    setup.commit()
 
     start = threading.Barrier(2)
     results = []
@@ -187,7 +187,7 @@ def test_two_buyers_cannot_both_get_the_last_pair():
             user = db.get(User, user_id)
             start.wait()  # both threads go at the same instant
             try:
-                order_service.place_order(db, fake, user, PlaceOrderRequest(**SHIPPING))
+                order_service.place_order(db, user, PlaceOrderRequest(**SHIPPING))
                 results.append("ok")
             except ConflictError:
                 results.append("conflict")
@@ -205,6 +205,7 @@ def test_two_buyers_cannot_both_get_the_last_pair():
     finally:
         setup.rollback()
         setup.execute(delete(Order).where(Order.user_id.in_(user_ids)))
+        setup.execute(delete(CartItem).where(CartItem.user_id.in_(user_ids)))
         setup.execute(delete(Product).where(Product.slug == "zz-last-pair"))
         setup.execute(delete(Category).where(Category.slug == "zz-race"))
         setup.execute(delete(User).where(User.id.in_(user_ids)))

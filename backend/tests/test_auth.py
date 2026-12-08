@@ -43,11 +43,13 @@ def test_signup_validates_input(client):
 def test_login_and_logout(client):
     client.post("/api/auth/signup", json=SIGNUP)
     client.post("/api/auth/logout")
-    assert client.get("/api/auth/me").status_code == 401
+    # Logged out: /me answers "nobody" (null), and protected endpoints refuse.
+    assert client.get("/api/auth/me").json() is None
+    assert client.get("/api/orders").status_code == 401
 
     r = client.post("/api/auth/login", json={"email": "ali@example.com", "password": "secret123"})
     assert r.status_code == 200
-    assert client.get("/api/auth/me").status_code == 200
+    assert client.get("/api/auth/me").json()["email"] == "ali@example.com"
 
 
 def test_login_wrong_password_or_unknown_email(client):
@@ -61,7 +63,8 @@ def test_login_wrong_password_or_unknown_email(client):
 
 def test_tampered_token_is_rejected(client):
     client.cookies.set(ACCESS_TOKEN_COOKIE, "not.a.real-token")
-    assert client.get("/api/auth/me").status_code == 401
+    assert client.get("/api/auth/me").json() is None
+    assert client.get("/api/orders").status_code == 401
 
 
 def test_admin_route_requires_admin(client, db):
@@ -117,4 +120,5 @@ def test_deactivated_user_loses_access(client, db):
     user = auth_service.get_user_by_email(db, SIGNUP["email"])
     user.is_active = False
     db.commit()
-    assert client.get("/api/auth/me").status_code == 401
+    assert client.get("/api/auth/me").json() is None
+    assert client.get("/api/orders").status_code == 401

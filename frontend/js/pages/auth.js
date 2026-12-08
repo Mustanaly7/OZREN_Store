@@ -1,10 +1,12 @@
 // Login and signup pages (both use this file).
 //
-// After success we go to ?next=... (e.g. /checkout.html in Phase 7),
-// or the home page. safeNextUrl() blocks links to other websites.
+// After success we go to ?next=... (e.g. /checkout.html), or the home page.
+// safeNextUrl() blocks links to other websites.
+// The guest's cart (kept in this browser) is merged into the account first.
 
 import { auth } from "../api.js";
 import { initLayout } from "../layout.js";
+import { initCart } from "../store.js";
 import { safeNextUrl } from "../ui.js";
 
 const next = safeNextUrl(new URLSearchParams(location.search).get("next"));
@@ -43,7 +45,8 @@ function setUpForm(form, submit) {
     button.disabled = true;
     button.textContent = "Please wait…";
     try {
-      await submit(data);
+      const user = await submit(data);
+      await initCart(user); // send the guest cart to the server, then forget it here
       location.href = next;
     } catch (err) {
       showError(err.message);

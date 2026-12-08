@@ -73,7 +73,7 @@ async function loadList() {
         <button type="button" data-page="${page.page + 1}" ${page.page >= page.pages ? "disabled" : ""} class="rounded-lg border px-3 py-1 disabled:opacity-40">→</button>
       </span>`}`;
   } catch (err) {
-    table.innerHTML = html`<div class="p-4">${errorBox(err.message)}</div>`;
+    table.innerHTML = html`<div class="p-4">${errorBox(err.message, "light")}</div>`;
   }
 }
 

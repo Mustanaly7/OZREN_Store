@@ -1,16 +1,14 @@
 """Auth endpoints: /api/auth/signup, /login, /admin/login, /logout, /me."""
 
-import redis
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_db
-from app.deps import CART_COOKIE, get_current_user, parse_cart_id
+from app.deps import get_current_user_optional
 from app.models import User, UserRole
-from app.redis_client import get_redis
 from app.schemas.auth import LoginRequest, MessageOut, SignupRequest, UserOut
-from app.services import auth_service, cart_service
+from app.services import auth_service
 from app.services.security import ACCESS_TOKEN_COOKIE, create_access_token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -20,7 +18,8 @@ def set_login_cookie(response: Response, user: User) -> None:
     """Put the JWT in an httpOnly cookie.
 
     httponly  -> JavaScript can't read it (protects against XSS token theft)
-    samesite  -> "lax": the browser won't send it on cross-site POSTs (basic CSRF protection)
+    samesite  -> "lax" by default: not sent on cross-site POSTs (basic CSRF protection).
+                 Set by COOKIE_SAMESITE; see config.py for when to use "none".
     secure    -> HTTPS only (enabled in production through COOKIE_SECURE=true)
     """
     response.set_cookie(
@@ -28,20 +27,10 @@ def set_login_cookie(response: Response, user: User) -> None:
         value=create_access_token(user.id),
         max_age=settings.jwt_expire_minutes * 60,
         httponly=True,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         secure=settings.cookie_secure,
         path="/",
     )
-
-
-def merge_guest_cart(
-    response: Response, db: Session, r: redis.Redis, user: User, raw_cart_id: str | None
-) -> None:
-    """Move whatever the guest put in their cart into the user's cart, then drop the guest cookie."""
-    cart_id = parse_cart_id(raw_cart_id)
-    if cart_id:
-        cart_service.merge_guest_cart(db, r, cart_id, user.id)
-    response.delete_cookie(CART_COOKIE, path="/", httponly=True, samesite="lax", secure=settings.cookie_secure)
 
 
 @router.post("/signup", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -49,16 +38,17 @@ def signup(
     data: SignupRequest,
     response: Response,
     db: Session = Depends(get_db),
-    r: redis.Redis = Depends(get_redis),
-    cart_id: str | None = Cookie(default=None, alias=CART_COOKIE),
 ):
-    """Create an account (always role 'user') and log in right away."""
+    """Create an account (always role 'user') and log in right away.
+
+    The guest's cart lives in the browser; the frontend sends it to
+    POST /api/cart/merge right after this succeeds.
+    """
     try:
         user = auth_service.create_user(db, data.email, data.password, data.full_name)
     except auth_service.EmailAlreadyRegisteredError:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Email is already registered")
     set_login_cookie(response, user)
-    merge_guest_cart(response, db, r, user, cart_id)
     return user
 
 
@@ -67,8 +57,6 @@ def login(
     data: LoginRequest,
     response: Response,
     db: Session = Depends(get_db),
-    r: redis.Redis = Depends(get_redis),
-    cart_id: str | None = Cookie(default=None, alias=CART_COOKIE),
 ):
     user = auth_service.authenticate(db, data.email, data.password)
     if user is None:
@@ -76,7 +64,6 @@ def login(
         # can't use this form to find out which emails have accounts.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     set_login_cookie(response, user)
-    merge_guest_cart(response, db, r, user, cart_id)
     return user
 
 
@@ -96,14 +83,19 @@ def admin_login(data: LoginRequest, response: Response, db: Session = Depends(ge
 
 @router.post("/logout", response_model=MessageOut)
 def logout(response: Response):
-    """Log out. The user's cart stays saved in Redis for their next login."""
+    """Log out. The user's cart stays saved in the database for their next login."""
     response.delete_cookie(
-        ACCESS_TOKEN_COOKIE, path="/", httponly=True, samesite="lax", secure=settings.cookie_secure
+        ACCESS_TOKEN_COOKIE, path="/", httponly=True, samesite=settings.cookie_samesite, secure=settings.cookie_secure
     )
     return {"message": "Logged out"}
 
 
-@router.get("/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user)):
-    """Who am I? The frontend calls this to know if someone is logged in."""
+@router.get("/me", response_model=UserOut | None)
+def me(user: User | None = Depends(get_current_user_optional)):
+    """Who am I? The frontend calls this on every page to know if someone is logged in.
+
+    Guests get `null` (200 OK) rather than a 401 error: being logged out is a normal
+    answer here, and a 401 would show up as a red error in the browser console on
+    every page. Endpoints that really need a login still return 401.
+    """
     return user

@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OZREN · Shoes made to move</title>
   <meta name="description" content="OZREN running shoes, sneakers, boots and formal shoes.">
+  <!-- How the page looks when its link is shared (chat apps, social media). -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OZREN">
+  <meta property="og:title" content="OZREN · Shoes made to move">
+  <meta property="og:description" content="Running shoes, sneakers, boots and formal shoes in EU sizes 36 to 46. Free shipping and 30-day returns.">
   <!-- Tailwind browser build (development). See CLAUDE.md for switching to the standalone CLI. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <!-- Fonts + OZREN theme colors (same block on every page; Tailwind's browser build reads it) -->
@@ -34,41 +39,64 @@
   <main class="flex-1">
     <!-- Hero: full-width studio photo, with the header sitting on top of it.
          home.js fills the pills, swatches and style count from the real catalog. -->
-    <section class="relative isolate flex min-h-[max(40rem,100svh)] flex-col overflow-hidden bg-[#2b2d32]">
-      <!-- The photo fills the right side and fades into the dark backdrop on the left. -->
-      <img src="/images/hero.jpg" alt="A model wearing white OZREN sneakers, seated against a grey studio backdrop"
-        class="hero-photo absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[28%_55%] lg:w-[68%] lg:object-[70%_60%] lg:[mask-image:linear-gradient(90deg,transparent_0%,black_30%)]">
-      <!-- Shading so the text stays readable: top/bottom on phones, left side on large screens. -->
-      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(27_26_24/0.8)_0%,rgb(27_26_24/0.35)_45%,rgb(27_26_24/0.35)_60%,rgb(27_26_24/0.9)_100%)] lg:hidden"></div>
+    <!-- The photo is the background of the hero on every screen size, with no box around it:
+         - Phones and tablets (below lg): the photo runs edge to edge under the headline and
+           fades into the dark backdrop at its top and bottom. The text overlaps those faded
+           parts, so the model's face and the shoe stay clear of it.
+         - Large screens (lg+): one full-height scene, the photo filling the right side
+           and fading into the dark backdrop on the left. -->
+    <section class="relative isolate flex flex-col overflow-hidden bg-[#2b2d32] lg:min-h-[max(40rem,100svh)]">
+      <!-- Shading so the text stays readable on top of the large-screen photo. -->
       <div aria-hidden="true" class="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#2b2d32_0%,#2b2d32_30%,rgb(43_45_50/0.55)_48%,transparent_70%),linear-gradient(0deg,rgb(27_26_24/0.85)_0%,transparent_30%),linear-gradient(180deg,rgb(27_26_24/0.7)_0%,transparent_22%)] lg:block"></div>
       <p aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-[5.5rem] -z-10 select-none text-center font-display text-[23vw] leading-none text-transparent [-webkit-text-stroke:1.5px_rgb(241_238_230/0.14)]">OZREN</p>
 
-      <div class="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 pb-8 pt-36 sm:px-8 lg:pt-40">
-        <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+      <div class="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 pb-8 pt-28 sm:px-8 lg:pt-40">
+        <!-- Headline, then the short pitch and category pills underneath. On large screens
+             they stay on the left, over the dark backdrop, clear of the model's face. -->
+        <div class="flex flex-col gap-6 lg:gap-8">
           <h1 class="uppercase">
             <span class="hero-line font-display text-[clamp(3.6rem,9.5vw,8.75rem)] leading-[0.9] tracking-[0.01em]">Effortless</span>
             <span class="hero-line font-condensed text-[clamp(2.4rem,6vw,5.5rem)] font-normal leading-none tracking-[0.02em] text-volt">Every step</span>
           </h1>
-          <div class="max-w-[17rem] lg:pt-3">
+          <div class="max-w-[17rem] lg:max-w-[20rem]">
             <p class="text-sm leading-relaxed text-chalk/80">Made for every day, every outfit, and every size from 36 to 46.</p>
             <div id="hero-categories" class="mt-4 flex flex-wrap gap-2"></div>
           </div>
         </div>
 
-        <div class="mt-auto flex flex-col gap-10 pt-16 lg:my-auto lg:-translate-y-20 lg:flex-row lg:items-center lg:justify-between lg:pt-0">
-          <p class="max-w-[14rem] text-lg leading-snug text-chalk/90">Comfort first.<br>Style that lasts.</p>
-          <a href="/shop.html?sort=newest" class="group [text-shadow:0_2px_12px_rgb(0_0_0/0.5)] lg:text-right">
-            <span class="block font-condensed text-4xl font-medium uppercase group-hover:text-volt">New season</span>
+        <!-- The photo. Phones and tablets get a smaller copy, already cropped to the model
+             and shoe (17-43 KB instead of the 537 KB full photo).
+             Below lg: negative side margins undo the page padding so it touches both screen
+             edges, -z-10 puts it behind the text, and the mask fades its top and bottom away.
+             On lg+ it is positioned against the whole <section> (lg:static on the <picture>
+             means no element between them is "positioned"). -->
+        <picture class="relative -z-10 -mx-5 -mt-6 block sm:-mx-8 lg:static lg:z-auto lg:m-0">
+          <source media="(max-width: 1023.98px)" type="image/webp"
+            srcset="/images/hero-mobile-640.webp 640w, /images/hero-mobile-1200.webp 1200w"
+            sizes="100vw">
+          <img src="/images/hero.jpg" width="1500" height="1250"
+            alt="A model in a black crop top and grey sweatpants leaning against a giant olive OZREN sneaker with a yellow heel tab"
+            class="hero-photo block aspect-[4/5] w-full object-cover [mask-image:linear-gradient(180deg,transparent_0%,black_22%,black_68%,transparent_100%)] sm:aspect-[6/5] lg:absolute lg:inset-y-0 lg:right-0 lg:-z-20 lg:aspect-auto lg:h-full lg:w-[68%] lg:object-[70%_60%] lg:[mask-image:linear-gradient(90deg,transparent_0%,black_30%)]">
+        </picture>
+
+        <!-- Below lg this row slides up over the faded bottom of the photo. -->
+        <div class="-mt-24 flex flex-col gap-10 sm:-mt-28 sm:flex-row sm:items-end sm:justify-between lg:my-auto lg:-translate-y-20 lg:items-center">
+          <!-- Tablets only: phones are short on space, and on large screens the pitch
+               under the headline already says it. -->
+          <p class="hidden max-w-[14rem] text-lg leading-snug text-chalk/90 sm:block lg:hidden">Comfort first.<br>Style that lasts.</p>
+          <a href="/shop.html?sort=newest" class="group [text-shadow:0_2px_12px_rgb(0_0_0/0.5)] sm:ml-auto sm:text-right">
+            <span class="block font-condensed text-4xl font-medium uppercase group-hover:text-volt">New season <span aria-hidden="true" class="text-volt sm:hidden">→</span></span>
             <span id="hero-count" class="text-sm text-chalk/60">Every style in the shop</span>
           </a>
         </div>
 
-        <div class="mt-10 flex items-end justify-between gap-6 lg:mt-0">
+        <div class="mt-8 flex items-end justify-between gap-6 lg:mt-0">
           <div class="flex items-center gap-3">
-            <div id="hero-swatches" class="flex -space-x-2.5"></div>
-            <p id="hero-colors" class="text-sm leading-tight text-chalk/70"></p>
+            <div id="hero-swatches" class="flex shrink-0 -space-x-2.5"></div>
+            <p id="hero-colors" class="whitespace-nowrap text-sm leading-tight text-chalk/70"></p>
           </div>
-          <a href="#new-arrivals" class="flex shrink-0 flex-col items-center gap-2 text-xs text-chalk/70 hover:text-chalk">
+          <!-- Only on large screens: on a phone you're already scrolling. -->
+          <a href="#new-arrivals" class="hidden shrink-0 flex-col items-center gap-2 text-xs text-chalk/70 hover:text-chalk lg:flex">
             <span class="grid h-11 w-11 place-items-center rounded-full border border-chalk/40 bg-asphalt/50 backdrop-blur">
               <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14M4 11l6 6 6-6"/></svg>
             </span>
@@ -90,7 +118,7 @@
     <!-- Categories: one large panel, three smaller ones. -->
     <section class="mx-auto mt-24 max-w-[90rem] px-4 sm:px-6" aria-labelledby="categories-title">
       <h2 id="categories-title" class="font-display text-5xl uppercase sm:text-6xl">Find your fit</h2>
-      <div id="category-grid" class="mt-8 grid gap-4 md:grid-cols-4 md:grid-rows-2"></div>
+      <div id="category-grid" class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:grid-rows-2"></div>
     </section>
 
     <!-- New arrivals -->
@@ -99,11 +127,8 @@
         <h2 id="arrivals-title" class="font-display text-5xl uppercase sm:text-6xl">New arrivals</h2>
         <a href="/shop.html" class="rounded-full border border-chalk/30 px-5 py-2.5 text-sm font-medium hover:border-chalk">Shop all shoes</a>
       </div>
-      <div id="new-arrivals-grid" class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4"></div>
+      <div id="new-arrivals-grid" class="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4"></div>
     </section>
-    <p class="mx-auto mt-16 max-w-[90rem] px-4 text-xs text-chalk/40 sm:px-6">
-      Hero photo by <a href="https://www.pexels.com/@jose-martin-segura-benites-1422456152/" class="underline hover:text-chalk" rel="noopener">José Martin Segura Benites</a> on Pexels.
-    </p>
   </main>
 
   <div id="site-footer"></div>

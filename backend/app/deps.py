@@ -5,18 +5,12 @@ Add one to a route and FastAPI runs it before the handler:
     def admin_route(admin: User = Depends(require_admin)): ...
 """
 
-import uuid
-
-from fastapi import Cookie, Depends, HTTPException, Response, status
+from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.db import get_db
 from app.models import User, UserRole
-from app.services import cart_service
 from app.services.security import ACCESS_TOKEN_COOKIE, decode_access_token
-
-CART_COOKIE = "cart_id"
 
 
 def get_current_user_optional(
@@ -56,41 +50,3 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != UserRole.ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Admins only")
     return user
-
-
-def parse_cart_id(value: str | None) -> str | None:
-    """Accept only a real UUID, so a hand-edited cookie can't point at another Redis key."""
-    if not value:
-        return None
-    try:
-        return str(uuid.UUID(value))
-    except ValueError:
-        return None
-
-
-def get_cart_key(
-    response: Response,
-    user: User | None = Depends(get_current_user_optional),
-    cart_id: str | None = Cookie(default=None, alias=CART_COOKIE),
-) -> str:
-    """Which Redis cart belongs to this visitor?
-
-    Logged in -> cart:user:{id}. Guest -> cart:guest:{uuid from the cart_id cookie};
-    a new guest gets a fresh UUID cookie (httpOnly, 7 days).
-    """
-    if user is not None:
-        return cart_service.user_key(user.id)
-
-    cart_id = parse_cart_id(cart_id)
-    if cart_id is None:
-        cart_id = str(uuid.uuid4())
-        response.set_cookie(
-            CART_COOKIE,
-            cart_id,
-            max_age=cart_service.GUEST_CART_TTL_SECONDS,
-            httponly=True,
-            samesite="lax",
-            secure=settings.cookie_secure,
-            path="/",
-        )
-    return cart_service.guest_key(cart_id)

@@ -1,45 +1,31 @@
-"""Shopping carts stored in Redis.
+"""Shopping carts.
 
-Why Redis? Carts change constantly and don't need to live forever, so a fast
-in-memory store fits better than Postgres. Each cart is a Redis *hash*:
+There are two kinds of cart, stored in two different places:
 
-    cart:guest:{uuid}   ->  {"12": "2", "57": "1"}    (variant_id -> quantity), expires after 7 days
-    cart:user:{user_id} ->  same shape, no expiry
+- A **guest** cart lives in the guest's own browser (Redux + localStorage, see
+  frontend/js/store.js). The server stores nothing for guests. The browser sends
+  the cart's {variant_id: quantity} pairs to POST /api/cart/preview, and we answer
+  with names, prices and stock (preview_cart below).
+- A **logged-in user's** cart is saved in Postgres, in the `cart_items` table, so it
+  follows them to any device. On login or signup the browser sends its guest cart
+  to POST /api/cart/merge (merge_guest_cart below) and then forgets it.
 
-Redis only stores ids and quantities. Names, prices and stock are always read
-fresh from Postgres, so the cart can never show an old price.
+Either way, only ids and quantities are stored. Names, prices and stock are always
+read fresh from the catalog, so a cart can never show an old price.
 """
 
 from decimal import Decimal
 
-import redis
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import ProductVariant
+from app.models import CartItem, ProductVariant, User
 from app.schemas.cart import MAX_QTY_PER_ITEM
 from app.services.errors import ConflictError, NotFoundError
 
-GUEST_CART_TTL_SECONDS = 7 * 24 * 60 * 60  # 7 days
-
-
-def guest_key(cart_id: str) -> str:
-    return f"cart:guest:{cart_id}"
-
-
-def user_key(user_id: int) -> str:
-    return f"cart:user:{user_id}"
-
-
-def _touch(r: redis.Redis, key: str) -> None:
-    """Guest carts expire 7 days after the last change; user carts never expire."""
-    if key.startswith("cart:guest:"):
-        r.expire(key, GUEST_CART_TTL_SECONDS)
-
-
-def get_quantities(r: redis.Redis, key: str) -> dict[int, int]:
-    """Read the raw cart: {variant_id: quantity}."""
-    return {int(variant_id): int(qty) for variant_id, qty in r.hgetall(key).items()}
+# ---------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------
 
 
 def _load_variants(db: Session, variant_ids) -> dict[int, ProductVariant]:
@@ -68,38 +54,50 @@ def _label(variant: ProductVariant) -> str:
     return f"{variant.product.name} ({variant.size}, {variant.color})"
 
 
+def _row(db: Session, user: User, variant_id: int) -> CartItem | None:
+    return db.get(CartItem, (user.id, variant_id))
+
+
+def get_quantities(db: Session, user: User) -> dict[int, int]:
+    """A user's saved cart as {variant_id: quantity}."""
+    rows = db.scalars(select(CartItem).where(CartItem.user_id == user.id))
+    return {row.variant_id: row.quantity for row in rows}
+
+
 # ---------------------------------------------------------------------
-# Reading the cart
+# Reading a cart
 # ---------------------------------------------------------------------
 
 
-def build_cart(db: Session, r: redis.Redis, key: str) -> dict:
-    """The cart with fresh product data, fixing problems as we go.
+def _price_cart(db: Session, quantities: dict[int, int]) -> tuple[dict, dict[int, int]]:
+    """Turn {variant_id: quantity} into a full cart with fresh product data.
 
+    Problems are fixed as we go, each with a message for the customer:
     - Variant deleted or product hidden -> removed
     - Sold out                          -> removed
     - Fewer left than in the cart       -> quantity lowered
-    Each fix adds a message so the customer knows what changed.
+
+    Returns (cart, fixes). `fixes` is {variant_id: new quantity}, where 0 means
+    "removed", so the caller can save the corrections.
     """
-    quantities = get_quantities(r, key)
     variants = _load_variants(db, quantities.keys())
-    items, messages = [], []
+    items, messages, fixes = [], [], {}
 
     for variant_id, qty in quantities.items():
         variant = variants.get(variant_id)
         if variant is None or not variant.product.is_active:
-            r.hdel(key, variant_id)
+            fixes[variant_id] = 0
             messages.append("An item in your cart is no longer available and was removed.")
             continue
         if variant.stock == 0:
-            r.hdel(key, variant_id)
+            fixes[variant_id] = 0
             messages.append(f"{_label(variant)} is sold out and was removed.")
             continue
         allowed = min(variant.stock, MAX_QTY_PER_ITEM)
         if qty > allowed:
-            qty = allowed
-            r.hset(key, variant_id, qty)
-            messages.append(f"Only {variant.stock} left of {_label(variant)}; quantity updated.")
+            qty = fixes[variant_id] = allowed
+            if variant.stock <= MAX_QTY_PER_ITEM:
+                messages.append(f"Only {variant.stock} left of {_label(variant)}; quantity updated.")
 
         items.append(
             {
@@ -118,27 +116,55 @@ def build_cart(db: Session, r: redis.Redis, key: str) -> dict:
             }
         )
 
-    # Show items in a stable order (by product name, then size).
+    # Show items in a stable order (by product name, then color and size).
     items.sort(key=lambda i: (i["product_name"], i["color"], i["size"]))
-    return {
+    cart = {
         "items": items,
         "item_count": sum(i["quantity"] for i in items),
         "subtotal": sum((i["line_total"] for i in items), Decimal("0.00")),
         "messages": list(dict.fromkeys(messages)),  # remove duplicate messages
     }
+    return cart, fixes
+
+
+def preview_cart(db: Session, quantities: dict[int, int]) -> dict:
+    """A guest's cart (sent by the browser) with names, prices and stock.
+
+    Nothing is saved: the browser stores the corrected quantities itself.
+    """
+    cart, _fixes = _price_cart(db, quantities)
+    return cart
+
+
+def get_cart(db: Session, user: User) -> dict:
+    """A user's saved cart, with any sold-out or hidden items fixed in the database too."""
+    cart, fixes = _price_cart(db, get_quantities(db, user))
+    if fixes:
+        for variant_id, new_qty in fixes.items():
+            row = _row(db, user, variant_id)
+            if row is None:
+                continue
+            if new_qty == 0:
+                db.delete(row)
+            else:
+                row.quantity = new_qty
+        db.commit()
+    return cart
 
 
 # ---------------------------------------------------------------------
-# Changing the cart
+# Changing a user's cart
 # ---------------------------------------------------------------------
 
 
-def add_item(db: Session, r: redis.Redis, key: str, variant_id: int, quantity: int) -> None:
+def add_item(db: Session, user: User, variant_id: int, quantity: int) -> None:
+    """Add pairs of a variant (on top of what's already in the cart)."""
     variant = _buyable_variant(db, variant_id)
     if variant.stock == 0:
         raise ConflictError(f"{_label(variant)} is sold out")
 
-    current = int(r.hget(key, variant_id) or 0)
+    row = _row(db, user, variant_id)
+    current = row.quantity if row else 0
     new_qty = current + quantity
     allowed = min(variant.stock, MAX_QTY_PER_ITEM)
     if new_qty > allowed:
@@ -149,53 +175,62 @@ def add_item(db: Session, r: redis.Redis, key: str, variant_id: int, quantity: i
             )
         raise ConflictError(f"You can add at most {MAX_QTY_PER_ITEM} of one item")
 
-    r.hset(key, variant_id, new_qty)
-    _touch(r, key)
+    if row is None:
+        db.add(CartItem(user_id=user.id, variant_id=variant_id, quantity=new_qty))
+    else:
+        row.quantity = new_qty
+    db.commit()
 
 
-def set_quantity(db: Session, r: redis.Redis, key: str, variant_id: int, quantity: int) -> None:
-    if not r.hexists(key, variant_id):
+def set_quantity(db: Session, user: User, variant_id: int, quantity: int) -> None:
+    """Set the exact quantity. 0 removes the item."""
+    row = _row(db, user, variant_id)
+    if row is None:
         raise NotFoundError("This item is not in your cart")
     if quantity == 0:
-        remove_item(r, key, variant_id)
+        db.delete(row)
+        db.commit()
         return
     variant = _buyable_variant(db, variant_id)
     if quantity > variant.stock:
         raise ConflictError(f"Only {variant.stock} left in stock")
-    r.hset(key, variant_id, quantity)
-    _touch(r, key)
+    row.quantity = quantity
+    db.commit()
 
 
-def remove_item(r: redis.Redis, key: str, variant_id: int) -> None:
-    r.hdel(key, variant_id)
+def remove_item(db: Session, user: User, variant_id: int) -> None:
+    db.execute(delete(CartItem).where(CartItem.user_id == user.id, CartItem.variant_id == variant_id))
+    db.commit()
 
 
-def clear(r: redis.Redis, key: str) -> None:
-    r.delete(key)
+def clear(db: Session, user: User, *, commit: bool = True) -> None:
+    """Empty the cart. place_order() passes commit=False so emptying the cart
+    is part of its own transaction: the order and the empty cart are saved together."""
+    db.execute(delete(CartItem).where(CartItem.user_id == user.id))
+    if commit:
+        db.commit()
 
 
-def merge_guest_cart(db: Session, r: redis.Redis, cart_id: str, user_id: int) -> None:
-    """On login/signup: move the guest cart into the user's cart, then delete it.
+def merge_guest_cart(db: Session, user: User, guest_quantities: dict[int, int]) -> None:
+    """On login/signup: add the browser's guest cart into the user's saved cart.
 
     If both carts have the same shoe, the quantities are added together,
-    capped at the stock (and the per-item maximum).
+    capped at the stock (and the per-item maximum). Sold-out, hidden or
+    unknown shoes are skipped.
     """
-    g_key, u_key = guest_key(cart_id), user_key(user_id)
-    guest_items = get_quantities(r, g_key)
-    if not guest_items:
-        r.delete(g_key)
+    if not guest_quantities:
         return
+    variants = _load_variants(db, guest_quantities.keys())
+    saved = {row.variant_id: row for row in db.scalars(select(CartItem).where(CartItem.user_id == user.id))}
 
-    user_items = get_quantities(r, u_key)
-    variants = _load_variants(db, guest_items.keys())
-
-    # A pipeline sends all the commands to Redis in one go (MULTI/EXEC transaction).
-    pipe = r.pipeline()
-    for variant_id, guest_qty in guest_items.items():
+    for variant_id, guest_qty in guest_quantities.items():
         variant = variants.get(variant_id)
         if variant is None or not variant.product.is_active or variant.stock == 0:
             continue
-        merged = min(user_items.get(variant_id, 0) + guest_qty, variant.stock, MAX_QTY_PER_ITEM)
-        pipe.hset(u_key, variant_id, merged)
-    pipe.delete(g_key)
-    pipe.execute()
+        row = saved.get(variant_id)
+        merged = min((row.quantity if row else 0) + guest_qty, variant.stock, MAX_QTY_PER_ITEM)
+        if row is None:
+            db.add(CartItem(user_id=user.id, variant_id=variant_id, quantity=merged))
+        else:
+            row.quantity = merged
+    db.commit()

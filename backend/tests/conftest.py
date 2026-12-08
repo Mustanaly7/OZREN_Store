@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -8,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.db import engine, get_db
 from app.main import app
 from app.models import Category, Product, ProductVariant
-from app.redis_client import get_redis
 from app.services import auth_service
 
 
@@ -68,18 +66,9 @@ def admin_client(client, db):
 
 
 @pytest.fixture
-def fake_redis():
-    """An in-memory Redis just for this test, so real carts are never touched."""
-    r = fakeredis.FakeRedis(decode_responses=True)
-    yield r
-    r.flushall()
-
-
-@pytest.fixture
-def client(db, fake_redis):
-    """An HTTP test client using the rolled-back `db` session and the fake Redis."""
+def client(db):
+    """An HTTP test client using the rolled-back `db` session."""
     app.dependency_overrides[get_db] = lambda: db
-    app.dependency_overrides[get_redis] = lambda: fake_redis
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

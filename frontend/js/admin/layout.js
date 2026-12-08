@@ -29,7 +29,8 @@ function renderNav(user) {
         <a href="/admin/" class="block text-xl font-black tracking-[0.2em] text-white">OZREN</a>
         <span class="rounded-full bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white lg:mt-2 lg:inline-block">Admin</span>
       </div>
-      <nav class="flex gap-1 overflow-x-auto no-scrollbar lg:flex-col" aria-label="Admin">
+      <!-- On phones the links wrap onto a second row instead of hiding off-screen. -->
+      <nav class="flex flex-wrap gap-1 lg:flex-col" aria-label="Admin">
         ${LINKS.map((link) => html`
           <a href="${link.href}" ${isActive(link.href) ? "aria-current=page" : ""}
             class="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${isActive(link.href) ? "bg-white/10 text-white" : "hover:bg-white/5 hover:text-white"}">

@@ -243,7 +243,7 @@ async function start() {
   try {
     product = await adminApi.product(productId);
   } catch (err) {
-    document.getElementById("admin-main").innerHTML = errorBox(err.message);
+    document.getElementById("admin-main").innerHTML = errorBox(err.message, "light");
     return;
   }
   document.getElementById("photo-section").classList.remove("hidden");

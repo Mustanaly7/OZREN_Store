@@ -5,10 +5,23 @@
 
 import { catalog } from "../api.js";
 import { initLayout } from "../layout.js";
-import { colorHex, errorBox, html, productCard, productCardSkeleton, raw, SHOE_SVG } from "../ui.js";
-// (SHOE_SVG is still used for the category panels; the hero now uses a photo.)
+import { colorHex, errorBox, html, productCard, productCardSkeleton, productImage, raw, SHOE_SVG, SWATCH_OUTLINE } from "../ui.js";
 
-// Each category panel gets its own background and shoe colors (CSS variables used by SHOE_SVG).
+// Category panels show a real product photo from that category. The photos are shot on a
+// dark grey studio backdrop, so the panel uses the same grey and a gradient fades the
+// photo's left edge into it: no visible seam, and the text on the left stays readable.
+// Each panel keeps its own accent color on the "N styles" tag and the button.
+const PHOTO_BACKDROP = "bg-[#333436]";
+const PHOTO_FADE = "from-[#333436] via-[#333436]/50 via-35% to-transparent";
+const PANEL_ACCENTS = [
+  { tag: "text-volt", button: "bg-volt text-asphalt group-hover:bg-chalk" },
+  { tag: "text-[#e7ddcc]", button: "bg-[#e7ddcc] text-asphalt group-hover:bg-volt" },
+  { tag: "text-gum", button: "bg-chalk text-asphalt group-hover:bg-volt" },
+  { tag: "text-volt", button: "bg-chalk text-asphalt group-hover:bg-volt" },
+];
+
+// Fallback for a category that has no photo yet: a flat color panel with the drawn shoe
+// (CSS variables used by SHOE_SVG set its colors).
 const PANEL_STYLES = [
   { panel: "bg-volt text-asphalt", button: "bg-asphalt text-volt", shoe: "--upper:#1b1a18; --sole:#1b1a18; --midsole:#f1eee6; --accent:#f4e225" },
   { panel: "bg-[#e7ddcc] text-asphalt", button: "bg-asphalt text-chalk", shoe: "--upper:#8a5a3b; --sole:#5a3a22; --midsole:#f1eee6; --accent:#f1eee6" },
@@ -32,7 +45,7 @@ function renderHeroColors(filters) {
   if (colors.length === 0) return;
   // A few overlapping swatches, then a plain count.
   document.getElementById("hero-swatches").innerHTML = html`${colors.slice(0, 4).map((color) => html`
-    <span title="${color}" class="h-10 w-10 rounded-full border-2 border-[#2b2d32]" style="background:${colorHex(color)}"></span>`)}`;
+    <span title="${color}" class="h-10 w-10 rounded-full border-2 border-[#2b2d32] ${SWATCH_OUTLINE}" style="background:${colorHex(color)}"></span>`)}`;
   document.getElementById("hero-colors").innerHTML = html`<span class="font-semibold text-chalk">${colors.length} colors</span><br>sizes 36 to 46`;
 }
 
@@ -53,32 +66,105 @@ async function loadHeroFacts() {
 // Categories
 // ---------------------------------------------------------------------
 
-function categoryPanel(category, index) {
+// Grid placement for the four panels.
+//   Phones (2 columns):   large and wide panels take a full row, the two small ones share a row.
+//   Tablets (4 columns):  large panel on the left, the two small ones stacked on the right,
+//                         the wide one across the full width underneath.
+//   Large screens:        large panel on the left; on the right two small ones above the wide one.
+function panelSize(index) {
+  if (index === 0) return "col-span-2 aspect-[16/10] md:row-span-2 md:aspect-auto md:min-h-[26rem]";
+  if (index === 3) return "col-span-2 aspect-[16/10] md:col-span-4 md:aspect-auto md:min-h-[14rem] lg:col-span-2";
+  return "aspect-[4/5] md:col-span-2 md:aspect-auto md:min-h-[14rem] lg:col-span-1";
+}
+
+// Shared by both panel styles. On phones a panel shows only its name (and the style count);
+// the description and the "Shop ..." button appear from tablet size up, where there's room.
+const PANEL_LINK = "group relative flex flex-col justify-end overflow-hidden rounded-[1.5rem] p-4 sm:p-6 md:justify-between md:rounded-[2rem] md:p-8";
+const PANEL_DESCRIPTION = "mt-3 hidden text-sm md:block";
+const PANEL_BUTTON = "relative z-10 mt-6 hidden w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-medium shadow-sm transition-colors md:inline-flex";
+// Phones get a small round arrow in the corner instead of the button.
+const PANEL_ARROW = "absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full text-sm md:hidden";
+
+function panelTitle(category, index) {
+  const size = index === 0 ? "text-4xl md:text-6xl lg:text-7xl" : index === 3 ? "text-4xl" : "text-2xl sm:text-3xl md:text-4xl";
+  return html`<h3 class="break-words font-display uppercase leading-none ${size}">${category.name}</h3>`;
+}
+
+function categoryPanel({ category, product, total }, index) {
+  const href = `/shop.html?category=${encodeURIComponent(category.slug)}`;
+  if (!product) return fallbackPanel(category, index, href);
+
+  const small = index !== 0 && index !== 3;
+  const accent = PANEL_ACCENTS[index % PANEL_ACCENTS.length];
+  // Where the photo goes, so the shoe isn't hidden behind the text:
+  // - small panels on phones: the photo fills the tile and fades out at the bottom, where the name sits;
+  // - everywhere else: the photo fills the right part of the panel and fades out to the left.
+  const photoBox = small
+    ? "inset-0 md:left-auto md:w-[78%]"
+    : `inset-y-0 right-0 w-[62%] ${index === 0 ? "md:w-[80%]" : "md:w-[58%]"}`;
+  const fadeDirection = small ? "bg-linear-to-t md:bg-linear-to-r" : "bg-linear-to-r";
+  return html`
+    <a href="${href}" class="${PANEL_LINK} text-chalk ${PHOTO_BACKDROP} ${panelSize(index)}">
+      <div aria-hidden="true" class="pointer-events-none absolute ${photoBox}">
+        ${productImage(product, "transition-transform duration-700 ease-out group-hover:scale-105")}
+        <div class="absolute inset-0 ${fadeDirection} ${PHOTO_FADE}"></div>
+      </div>
+      <span aria-hidden="true" class="${PANEL_ARROW} ${accent.button}">→</span>
+      <div class="relative z-10">
+        <p class="font-condensed text-xs uppercase tracking-[0.2em] ${accent.tag}">${total} ${total === 1 ? "style" : "styles"}</p>
+        <div class="mt-1 md:mt-2">${panelTitle(category, index)}</div>
+        <p class="${PANEL_DESCRIPTION} ${index === 0 ? "max-w-[16rem]" : "max-w-[11rem]"} text-chalk/75">${category.description ?? ""}</p>
+      </div>
+      <span class="${PANEL_BUTTON} ${accent.button}">
+        Shop ${category.name.toLowerCase()}
+        <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
+      </span>
+    </a>`;
+}
+
+function fallbackPanel(category, index, href) {
   const style = PANEL_STYLES[index % PANEL_STYLES.length];
   const large = index === 0;
   const wide = index === 3;
   return html`
-    <a href="/shop.html?category=${encodeURIComponent(category.slug)}"
-      class="group relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-6 sm:p-8 ${style.panel}
-        ${large ? "min-h-[26rem] md:col-span-2 md:row-span-2" : wide ? "min-h-[14rem] md:col-span-2" : "min-h-[14rem] md:col-span-2 lg:col-span-1"}">
-      <div class="relative z-10">
-        <h3 class="font-display uppercase leading-none ${large ? "text-6xl sm:text-7xl" : "text-4xl"} group-hover:underline">${category.name}</h3>
-        <p class="mt-3 max-w-[16rem] text-sm opacity-70">${category.description ?? ""}</p>
-      </div>
-      <span aria-hidden="true" class="pointer-events-none absolute -rotate-12 ${large ? "-bottom-6 -right-10 w-[88%]" : wide ? "-bottom-6 -right-6 w-[46%]" : "-bottom-8 -right-12 w-[62%]"}"
+    <a href="${href}" class="${PANEL_LINK} ${style.panel} ${panelSize(index)}">
+      <span aria-hidden="true" class="pointer-events-none absolute -rotate-12 ${large ? "-bottom-6 -right-10 w-[70%] md:w-[88%]" : wide ? "-bottom-6 -right-6 w-[46%]" : "-right-8 top-6 w-[90%] md:-bottom-8 md:-right-12 md:top-auto md:w-[62%]"}"
         style="${style.shoe}">${raw(SHOE_SVG)}</span>
-      <span class="relative z-10 mt-6 w-fit rounded-full px-4 py-2 text-sm font-medium shadow-sm ${style.button}">Shop ${category.name.toLowerCase()}</span>
+      <span aria-hidden="true" class="${PANEL_ARROW} ${style.button}">→</span>
+      <div class="relative z-10">
+        ${panelTitle(category, index)}
+        <p class="${PANEL_DESCRIPTION} max-w-[16rem] opacity-70">${category.description ?? ""}</p>
+      </div>
+      <span class="${PANEL_BUTTON} ${style.button}">Shop ${category.name.toLowerCase()}</span>
     </a>`;
 }
 
-function renderCategories(categories) {
+// For each category, fetch its newest product (for the photo) and the style count.
+// The four requests run at the same time; one failing just gives that panel the fallback.
+async function loadCategoryPhotos(categories) {
+  return Promise.all(categories.map(async (category) => {
+    try {
+      const page = await catalog.products({ category: category.slug, sort: "newest", page_size: 1 });
+      const product = page.items.find((p) => p.image_url) ?? null;
+      return { category, product, total: page.total };
+    } catch {
+      return { category, product: null, total: 0 };
+    }
+  }));
+}
+
+async function renderCategories(categories) {
   const grid = document.getElementById("category-grid");
   if (categories.length === 0) {
     grid.innerHTML = errorBox("Could not load categories.");
     return;
   }
   // The layout is designed for four panels; extra categories are still reachable from the header.
-  grid.innerHTML = html`${categories.slice(0, 4).map(categoryPanel)}`;
+  const shown = categories.slice(0, 4);
+  // Placeholder blocks with the same shapes, so the page doesn't jump while photos load.
+  grid.innerHTML = html`${shown.map((_, i) => html`<div class="animate-pulse rounded-[2rem] ${PHOTO_BACKDROP} ${panelSize(i)}"></div>`)}`;
+  const panels = await loadCategoryPhotos(shown);
+  grid.innerHTML = html`${panels.map(categoryPanel)}`;
 }
 
 // ---------------------------------------------------------------------

@@ -10,7 +10,6 @@ dependencies = [
     "alembic",
     "pydantic-settings",
     "email-validator",
-    "redis",
     "pwdlib[bcrypt]",
     "pyjwt",
     "python-multipart",
@@ -20,7 +19,6 @@ dependencies = [
 dev = [
     "pytest",
     "httpx",
-    "fakeredis>=2.41.0",
 ]
 
 [tool.uv]
